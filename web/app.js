@@ -38,7 +38,8 @@
     histInfo: $('histInfo'), clearHist: $('btnClearHist'), forget: $('btnForget'), speechInfo: $('speechInfo'),
     photo: $('btnPhoto'), photoIn: $('photoIn'), album: $('btnAlbum'), photoCam: $('photoCam'),
     visKey: $('visKey'), visEndpoint: $('visEndpoint'), visMsg: $('visMsg'), visionNow: $('visionNow'), visForget: $('btnVisForget'),
-    gemKey: $('gemKey'), gemMsg: $('gemMsg'), gemForget: $('btnGemForget')
+    gemKey: $('gemKey'), gemMsg: $('gemMsg'), gemForget: $('btnGemForget'),
+    quotaBox: $('quotaBox'), quotaMsg: $('quotaMsg'), quotaOk: $('btnQuotaOk')
   };
 
   /* ---------- 小工具 ---------- */
@@ -46,6 +47,22 @@
     el.toast.textContent = msg; el.toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.toast.hidden = true; }, 2600);
+  }
+  /* Gemini 額度用完：跳出提示框，按「知道了」才關。
+     關掉後先不再跳：每天上限等到額度重算，其他等 2 分鐘（狀態列還是會顯示紅字），免得每打一個字就跳一次 */
+  var quotaQuietUntil = 0, quotaKind = '';
+  function showQuota(e) {
+    if (!e || !e.quota) return false;
+    if (Date.now() < quotaQuietUntil && (quotaKind === e.quota || quotaKind === 'day')) return false;
+    quotaKind = e.quota;
+    el.quotaMsg.textContent = e.message;
+    el.quotaBox.hidden = false;
+    el.quotaOk.focus();
+    return true;
+  }
+  function closeQuota() {
+    el.quotaBox.hidden = true;
+    quotaQuietUntil = quotaKind === 'day' ? Core.quotaReset().at.getTime() : Date.now() + 2 * 60000;
   }
   function setStatus(msg, isErr) {
     el.status.textContent = msg || '';
@@ -58,12 +75,20 @@
   function newId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
 
   /* ---------- 語言 ---------- */
-  function fillSelect(sel, value) {
+  /* 語言選單分組（常用、歐洲、亞洲…），語言多了比較好找 */
+  function fillLangOptions(sel, skip) {
     sel.textContent = '';
-    Core.LANGS.forEach(function (l) {
-      var o = document.createElement('option');
-      o.value = l.id; o.textContent = l.name; sel.appendChild(o);
+    Core.langGroups(skip).forEach(function (g) {
+      var og = document.createElement('optgroup'); og.label = g.name;
+      g.langs.forEach(function (l) {
+        var o = document.createElement('option');
+        o.value = l.id; o.textContent = l.name; og.appendChild(o);
+      });
+      sel.appendChild(og);
     });
+  }
+  function fillSelect(sel, value) {
+    fillLangOptions(sel);
     sel.value = value;
   }
   function onPairChange(changed) {
@@ -144,6 +169,7 @@
     }).catch(function (e) {
       if (my !== seq || (e && e.name === 'AbortError')) return;
       var msg = e && e.name === 'TypeError' ? '連不上翻譯服務，檢查一下網路再試。' : (e && e.message) || '翻譯失敗，再試一次。';
+      showQuota(e);
       if (saved) { done(saved.dst); setStatus(msg + '（先顯示之前翻過的結果）', true); }
       else { showResult(null); setStatus(msg, true); }
     });
@@ -491,6 +517,7 @@
       });
     }).catch(function (e) {
       if (my !== photoSeq || (e && e.name === 'AbortError')) return;
+      showQuota(e);
       setStatus(e && e.name === 'TypeError' ? '連不上照片辨識，檢查一下網路再試。' : (e && e.message) || '照片翻譯失敗，再試一次。', true);
     }).then(function () {
       if (my === photoSeq) { setPhotoBusy(false); photoAbort = null; }
@@ -500,11 +527,7 @@
   /* ---------- 常用句 ---------- */
   function savePhrases() { if (!save(K_PH, phrases)) toast('常用句存不進去'); }
   function fillPhTo() {
-    el.phTo.textContent = '';
-    Core.LANGS.forEach(function (l) {
-      if (l.id === 'zh') return;
-      var o = document.createElement('option'); o.value = l.id; o.textContent = l.name; el.phTo.appendChild(o);
-    });
+    fillLangOptions(el.phTo, 'zh');
   }
   function renderPhrases() {
     el.phTo.value = settings.to === 'zh' ? 'en' : settings.to;
@@ -791,6 +814,8 @@
   el.src.addEventListener('input', function () { cancelPhoto(); updateCount(); schedule(); });   // 自己動手打字了，還在讀的照片就不要再蓋掉原文
   el.photo.addEventListener('click', function () { pickPhoto(true); });
   el.album.addEventListener('click', function () { pickPhoto(false); });
+  el.quotaOk.addEventListener('click', closeQuota);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !el.quotaBox.hidden) closeQuota(); });
   el.photoIn.addEventListener('change', onPhoto);
   el.photoCam.addEventListener('change', onPhoto);
   $('btnGemSave').addEventListener('click', saveGemini);

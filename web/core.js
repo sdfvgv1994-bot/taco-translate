@@ -29,8 +29,103 @@
     { id: 'ar', name: '阿拉伯文', azure: 'ar', mm: 'ar', speech: 'ar-SA', gem: 'Arabic' },
     { id: 'ru', name: '俄文', azure: 'ru', mm: 'ru', speech: 'ru-RU', gem: 'Russian' },
     { id: 'it', name: '義大利文', azure: 'it', mm: 'it', speech: 'it-IT', gem: 'Italian' },
-    { id: 'pt', name: '葡萄牙文', azure: 'pt', mm: 'pt', speech: 'pt-BR', gem: 'Portuguese' }
+    { id: 'pt', name: '葡萄牙文', azure: 'pt', mm: 'pt', speech: 'pt-BR', gem: 'Portuguese' },
+    // ---- 更多語言：歐洲 ----
+    { id: 'nl', name: '荷蘭文', azure: 'nl', mm: 'nl', speech: 'nl-NL', gem: 'Dutch', group: 'europe' },
+    { id: 'pl', name: '波蘭文', azure: 'pl', mm: 'pl', speech: 'pl-PL', gem: 'Polish', group: 'europe' },
+    { id: 'uk', name: '烏克蘭文', azure: 'uk', mm: 'uk', speech: 'uk-UA', gem: 'Ukrainian', group: 'europe' },
+    { id: 'sv', name: '瑞典文', azure: 'sv', mm: 'sv', speech: 'sv-SE', gem: 'Swedish', group: 'europe' },
+    { id: 'nb', name: '挪威文', azure: 'nb', mm: 'no', speech: 'nb-NO', gem: 'Norwegian', group: 'europe' },
+    { id: 'da', name: '丹麥文', azure: 'da', mm: 'da', speech: 'da-DK', gem: 'Danish', group: 'europe' },
+    { id: 'fi', name: '芬蘭文', azure: 'fi', mm: 'fi', speech: 'fi-FI', gem: 'Finnish', group: 'europe' },
+    { id: 'el', name: '希臘文', azure: 'el', mm: 'el', speech: 'el-GR', gem: 'Greek', group: 'europe' },
+    { id: 'cs', name: '捷克文', azure: 'cs', mm: 'cs', speech: 'cs-CZ', gem: 'Czech', group: 'europe' },
+    { id: 'sk', name: '斯洛伐克文', azure: 'sk', mm: 'sk', speech: 'sk-SK', gem: 'Slovak', group: 'europe' },
+    { id: 'hu', name: '匈牙利文', azure: 'hu', mm: 'hu', speech: 'hu-HU', gem: 'Hungarian', group: 'europe' },
+    { id: 'ro', name: '羅馬尼亞文', azure: 'ro', mm: 'ro', speech: 'ro-RO', gem: 'Romanian', group: 'europe' },
+    { id: 'bg', name: '保加利亞文', azure: 'bg', mm: 'bg', speech: 'bg-BG', gem: 'Bulgarian', group: 'europe' },
+    { id: 'hr', name: '克羅埃西亞文', azure: 'hr', mm: 'hr', speech: 'hr-HR', gem: 'Croatian', group: 'europe' },
+    { id: 'sr', name: '塞爾維亞文', azure: 'sr-Cyrl', mm: 'sr', speech: 'sr-RS', gem: 'Serbian (Cyrillic)', group: 'europe' },
+    { id: 'bs', name: '波士尼亞文', azure: 'bs', mm: 'bs', speech: 'bs-BA', gem: 'Bosnian', group: 'europe' },
+    { id: 'sl', name: '斯洛維尼亞文', azure: 'sl', mm: 'sl', speech: 'sl-SI', gem: 'Slovenian', group: 'europe' },
+    { id: 'mk', name: '馬其頓文', azure: 'mk', mm: 'mk', speech: 'mk-MK', gem: 'Macedonian', group: 'europe' },
+    { id: 'sq', name: '阿爾巴尼亞文', azure: 'sq', mm: 'sq', speech: 'sq-AL', gem: 'Albanian', group: 'europe' },
+    { id: 'lt', name: '立陶宛文', azure: 'lt', mm: 'lt', speech: 'lt-LT', gem: 'Lithuanian', group: 'europe' },
+    { id: 'lv', name: '拉脫維亞文', azure: 'lv', mm: 'lv', speech: 'lv-LV', gem: 'Latvian', group: 'europe' },
+    { id: 'et', name: '愛沙尼亞文', azure: 'et', mm: 'et', speech: 'et-EE', gem: 'Estonian', group: 'europe' },
+    { id: 'is', name: '冰島文', azure: 'is', mm: 'is', speech: 'is-IS', gem: 'Icelandic', group: 'europe' },
+    { id: 'ga', name: '愛爾蘭文', azure: 'ga', mm: 'ga', speech: 'ga-IE', gem: 'Irish', group: 'europe' },
+    { id: 'cy', name: '威爾斯文', azure: 'cy', mm: 'cy', speech: 'cy-GB', gem: 'Welsh', group: 'europe' },
+    { id: 'mt', name: '馬爾他文', azure: 'mt', mm: 'mt', speech: 'mt-MT', gem: 'Maltese', group: 'europe' },
+    { id: 'ca', name: '加泰隆尼亞文', azure: 'ca', mm: 'ca', speech: 'ca-ES', gem: 'Catalan', group: 'europe' },
+    { id: 'gl', name: '加利西亞文', azure: 'gl', mm: 'gl', speech: 'gl-ES', gem: 'Galician', group: 'europe' },
+    { id: 'eu', name: '巴斯克文', azure: 'eu', mm: 'eu', speech: 'eu-ES', gem: 'Basque', group: 'europe' },
+    // ---- 更多語言：亞洲 ----
+    { id: 'km', name: '高棉文', azure: 'km', mm: 'km', speech: 'km-KH', gem: 'Khmer', group: 'asia' },
+    { id: 'lo', name: '寮文', azure: 'lo', mm: 'lo', speech: 'lo-LA', gem: 'Lao', group: 'asia' },
+    { id: 'mn', name: '蒙古文', azure: 'mn-Cyrl', mm: 'mn', speech: 'mn-MN', gem: 'Mongolian (Cyrillic)', group: 'asia' },
+    { id: 'bn', name: '孟加拉文', azure: 'bn', mm: 'bn', speech: 'bn-BD', gem: 'Bengali', group: 'asia' },
+    { id: 'ne', name: '尼泊爾文', azure: 'ne', mm: 'ne', speech: 'ne-NP', gem: 'Nepali', group: 'asia' },
+    { id: 'si', name: '僧伽羅文', azure: 'si', mm: 'si', speech: 'si-LK', gem: 'Sinhala', group: 'asia' },
+    { id: 'ta', name: '坦米爾文', azure: 'ta', mm: 'ta', speech: 'ta-IN', gem: 'Tamil', group: 'asia' },
+    { id: 'te', name: '泰盧固文', azure: 'te', mm: 'te', speech: 'te-IN', gem: 'Telugu', group: 'asia' },
+    { id: 'ur', name: '烏爾都文', azure: 'ur', mm: 'ur', speech: 'ur-PK', gem: 'Urdu', group: 'asia' },
+    { id: 'pa', name: '旁遮普文', azure: 'pa', mm: 'pa', speech: 'pa-IN', gem: 'Punjabi', group: 'asia' },
+    { id: 'mr', name: '馬拉地文', azure: 'mr', mm: 'mr', speech: 'mr-IN', gem: 'Marathi', group: 'asia' },
+    { id: 'gu', name: '古吉拉特文', azure: 'gu', mm: 'gu', speech: 'gu-IN', gem: 'Gujarati', group: 'asia' },
+    { id: 'kn', name: '康納達文', azure: 'kn', mm: 'kn', speech: 'kn-IN', gem: 'Kannada', group: 'asia' },
+    { id: 'ml', name: '馬拉雅拉姆文', azure: 'ml', mm: 'ml', speech: 'ml-IN', gem: 'Malayalam', group: 'asia' },
+    { id: 'bo', name: '藏文', azure: 'bo', mm: null, speech: 'bo-CN', gem: 'Tibetan', group: 'asia' },
+    { id: 'mww', name: '苗文（白苗）', azure: 'mww', mm: null, speech: 'mww', gem: 'Hmong Daw', group: 'asia' },
+    // ---- 更多語言：中東、中亞 ----
+    { id: 'tr', name: '土耳其文', azure: 'tr', mm: 'tr', speech: 'tr-TR', gem: 'Turkish', group: 'mideast' },
+    { id: 'fa', name: '波斯文', azure: 'fa', mm: 'fa', speech: 'fa-IR', gem: 'Persian', group: 'mideast' },
+    { id: 'he', name: '希伯來文', azure: 'he', mm: 'he', speech: 'he-IL', gem: 'Hebrew', group: 'mideast' },
+    { id: 'ps', name: '普什圖文', azure: 'ps', mm: 'ps', speech: 'ps-AF', gem: 'Pashto', group: 'mideast' },
+    { id: 'hy', name: '亞美尼亞文', azure: 'hy', mm: 'hy', speech: 'hy-AM', gem: 'Armenian', group: 'mideast' },
+    { id: 'ka', name: '喬治亞文', azure: 'ka', mm: 'ka', speech: 'ka-GE', gem: 'Georgian', group: 'mideast' },
+    { id: 'az', name: '亞塞拜然文', azure: 'az', mm: 'az', speech: 'az-AZ', gem: 'Azerbaijani', group: 'mideast' },
+    { id: 'kk', name: '哈薩克文', azure: 'kk', mm: 'kk', speech: 'kk-KZ', gem: 'Kazakh', group: 'mideast' },
+    { id: 'uz', name: '烏茲別克文', azure: 'uz', mm: 'uz', speech: 'uz-UZ', gem: 'Uzbek', group: 'mideast' },
+    { id: 'ky', name: '吉爾吉斯文', azure: 'ky', mm: 'ky', speech: 'ky-KG', gem: 'Kyrgyz', group: 'mideast' },
+    { id: 'tk', name: '土庫曼文', azure: 'tk', mm: null, speech: 'tk-TM', gem: 'Turkmen', group: 'mideast' },
+    { id: 'tt', name: '韃靼文', azure: 'tt', mm: null, speech: 'tt-RU', gem: 'Tatar', group: 'mideast' },
+    { id: 'ug', name: '維吾爾文', azure: 'ug', mm: null, speech: 'ug-CN', gem: 'Uyghur', group: 'mideast' },
+    // ---- 更多語言：非洲 ----
+    { id: 'sw', name: '史瓦希里文', azure: 'sw', mm: 'sw', speech: 'sw-KE', gem: 'Swahili', group: 'africa' },
+    { id: 'am', name: '阿姆哈拉文', azure: 'am', mm: 'am', speech: 'am-ET', gem: 'Amharic', group: 'africa' },
+    { id: 'so', name: '索馬利文', azure: 'so', mm: 'so', speech: 'so-SO', gem: 'Somali', group: 'africa' },
+    { id: 'ha', name: '豪薩文', azure: 'ha', mm: 'ha', speech: 'ha-NG', gem: 'Hausa', group: 'africa' },
+    { id: 'yo', name: '約魯巴文', azure: 'yo', mm: 'yo', speech: 'yo-NG', gem: 'Yoruba', group: 'africa' },
+    { id: 'ig', name: '伊博文', azure: 'ig', mm: 'ig', speech: 'ig-NG', gem: 'Igbo', group: 'africa' },
+    { id: 'zu', name: '祖魯文', azure: 'zu', mm: 'zu', speech: 'zu-ZA', gem: 'Zulu', group: 'africa' },
+    { id: 'xh', name: '科薩文', azure: 'xh', mm: 'xh', speech: 'xh-ZA', gem: 'Xhosa', group: 'africa' },
+    { id: 'af', name: '南非語', azure: 'af', mm: 'af', speech: 'af-ZA', gem: 'Afrikaans', group: 'africa' },
+    { id: 'mg', name: '馬達加斯加文', azure: 'mg', mm: 'mg', speech: 'mg-MG', gem: 'Malagasy', group: 'africa' },
+    // ---- 更多語言：美洲、太平洋 ----
+    { id: 'ht', name: '海地克里奧爾文', azure: 'ht', mm: 'ht', speech: 'ht-HT', gem: 'Haitian Creole', group: 'pacific' },
+    { id: 'mi', name: '毛利文', azure: 'mi', mm: 'mi', speech: 'mi-NZ', gem: 'Maori', group: 'pacific' },
+    { id: 'sm', name: '薩摩亞文', azure: 'sm', mm: null, speech: 'sm-WS', gem: 'Samoan', group: 'pacific' },
+    { id: 'to', name: '東加文', azure: 'to', mm: null, speech: 'to-TO', gem: 'Tongan', group: 'pacific' },
+    { id: 'fj', name: '斐濟文', azure: 'fj', mm: null, speech: 'fj-FJ', gem: 'Fijian', group: 'pacific' }
   ];
+
+  // 選單分組：常用的放最前面（沒寫 group 的都算常用），其餘照地區分
+  var LANG_GROUPS = [
+    { id: 'common', name: '常用' },
+    { id: 'europe', name: '歐洲' },
+    { id: 'asia', name: '亞洲' },
+    { id: 'mideast', name: '中東、中亞' },
+    { id: 'africa', name: '非洲' },
+    { id: 'pacific', name: '美洲、太平洋' }
+  ];
+
+  /* 給選單用：[{ name: '常用', langs: [...] }, ...]；skip 是不要放進去的語言代號 */
+  function langGroups(skip) {
+    return LANG_GROUPS.map(function (g) {
+      return { id: g.id, name: g.name, langs: LANGS.filter(function (l) { return (l.group || 'common') === g.id && l.id !== skip; }) };
+    }).filter(function (g) { return g.langs.length > 0; });
+  }
 
   function langBy(id) {
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].id === id) return LANGS[i];
@@ -301,6 +396,75 @@
     }, settings);
   }
 
+  /* Gemini 回 429 時，看是哪一種上限：
+     - 'minute'：每分鐘（或每分鐘字數）上限，等一下就好
+     - 'day'：每天上限，要等太平洋時間半夜（台灣下午 4 點，美國夏令時間是下午 3 點）重算
+     - ''：看不出來
+     Google 會在 details 放 QuotaFailure（quotaId 像 GenerateRequestsPerDayPerProjectPerModel-FreeTier）和 RetryInfo（retryDelay 像 "34s"） */
+  function geminiQuota(json) {
+    var err = json && json.error, kind = '', retrySec = 0;
+    var details = err && Array.isArray(err.details) ? err.details : [];
+    details.forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      (Array.isArray(d.violations) ? d.violations : []).forEach(function (v) {
+        var id = String((v && (v.quotaId || v.quotaMetric)) || '');
+        if (/per\s*day|perday|daily/i.test(id)) kind = 'day';
+        else if (!kind && /per\s*minute|perminute/i.test(id)) kind = 'minute';
+      });
+      var m = /^(\d+(?:\.\d+)?)s$/.exec(String(d.retryDelay || ''));
+      if (m) retrySec = Math.ceil(Number(m[1]));
+    });
+    if (!kind) {
+      var msg = String((err && err.message) || '');
+      if (/per\s*day|daily/i.test(msg)) kind = 'day';
+      else if (/per\s*minute/i.test(msg)) kind = 'minute';
+    }
+    if (!kind && retrySec > 0 && retrySec <= 120) kind = 'minute';   // 只說等幾十秒：當作每分鐘上限
+    return { kind: kind, retrySec: retrySec };
+  }
+
+  /* 額度重算是太平洋時間半夜：冬天台灣下午 4 點、美國夏令時間下午 3 點。
+     回傳下一次重算：{ at: 時間, hour: 台灣幾點（24 小時制）, tomorrow: 是不是台灣的明天 } */
+  function quotaReset(now) {
+    now = now || new Date();
+    var ms = now.getTime(), H = 3600000;
+    var tw = new Date(ms + 8 * H);                       // 台灣固定 UTC+8，沒有夏令時間
+    var twDay = Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate());
+    var at = null;
+    try {
+      var fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' });
+      var part = function (d, t) { return Number(fmt.formatToParts(d).filter(function (p) { return p.type === t; })[0].value); };
+      var y = part(now, 'year'), mo = part(now, 'month'), d = part(now, 'day');
+      [8, 7].some(function (off) {                       // 太平洋明天 0 點 = UTC 08:00（冬天）或 07:00（夏令）
+        var c = new Date(Date.UTC(y, mo - 1, d + 1, off));
+        if (part(c, 'hour') === 0 && c.getTime() > ms) { at = c; return true; }
+        return false;
+      });
+    } catch (e) { at = null; }
+    if (!at) {                                            // 瀏覽器沒有時區資料：當作冬天，台灣下午 4 點
+      at = new Date(twDay - 8 * H + 16 * H);
+      if (at.getTime() <= ms) at = new Date(at.getTime() + 24 * H);
+    }
+    var atTw = new Date(at.getTime() + 8 * H);
+    return { at: at, hour: atTw.getUTCHours(), tomorrow: Date.UTC(atTw.getUTCFullYear(), atTw.getUTCMonth(), atTw.getUTCDate()) > twDay };
+  }
+
+  function quotaResetText(now) {
+    var r = quotaReset(now);
+    return '台灣時間' + (r.tomorrow ? '明天' : '今天') + '下午 ' + (r.hour - 12) + ' 點';
+  }
+
+  function quotaMessage(kind, retrySec, now) {
+    if (kind === 'minute') {
+      var wait = retrySec > 0 && retrySec <= 120 ? '大約 ' + retrySec + ' 秒' : '一分鐘';
+      return 'Gemini 每分鐘的免費次數用完了，等' + wait + '再試就好（不會扣錢）。';
+    }
+    if (kind === 'day') {
+      return 'Gemini 今天的免費次數用完了（不會扣錢），' + quotaResetText(now) + '會重算額度。在那之前可以到「設定」把翻譯服務改成 MyMemory。';
+    }
+    return 'Gemini 的免費次數暫時用完了（不會扣錢）。可能是每分鐘的上限，等一分鐘再試；如果一直這樣，就是今天的額度用完了，' + quotaResetText(now) + '會重算。';
+  }
+
   /* 把 Gemini 回的錯誤變成看得懂的中文；what 是「翻譯」或「照片辨識」 */
   function geminiError(status, json, what) {
     var err = json && json.error;
@@ -317,7 +481,10 @@
       return new Error('Gemini 不讓這把金鑰用（可能金鑰被停用或外流）。請到 Google AI Studio 換一把新的。');
     }
     if (status === 429 || st === 'RESOURCE_EXHAUSTED') {
-      return new Error('Gemini 免費次數暫時用完了（每分鐘、每天都有上限），等一下再試，或到「設定」改用 MyMemory。');
+      var q = geminiQuota(json);
+      var e = new Error(quotaMessage(q.kind, q.retrySec));
+      e.quota = q.kind || 'unknown';
+      return e;
     }
     if (status === 400 && what === '照片辨識' && st === 'INVALID_ARGUMENT') {
       return new Error('這張照片的格式不支援，或檔案太大，換一張試試。');
@@ -458,8 +625,15 @@
     code = String(code || '').toLowerCase();
     if (code === 'pt-pt' || code === 'pt-br') code = 'pt';
     if (code === 'tl') code = 'fil';
+    if (code === 'no' || code === 'nn') code = 'nb';
+    if (/^zh[-_](cn|sg)$/.test(code)) code = 'zh-hans';
+    if (/^zh[-_](tw|hk|mo)$/.test(code)) code = 'zh-hant';
+    if (code === 'iw') code = 'he';                     // Google 的舊代碼
+    if (code === 'in') code = 'id';
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].azure.toLowerCase() === code) return LANGS[i];
-    return null;
+    // zh-TW、tr-TR 這種「語言-地區」寫法：認主語言。sr-Latn、mn-Mong 這種「換一種文字」的不合併，免得拉丁字被當西里爾字翻
+    var m = /^([a-z]{2,3})[-_]([a-z]{2}|\d{3})$/.exec(code);
+    return m ? langBy(m[1]) : null;
   }
 
   function buildDetectRequest(text, settings) {
@@ -481,7 +655,7 @@
    * 照片要從什麼翻成什麼。拍照多半是「看不懂的字 → 中文」：
    * - 照片是外文：外文 → 中文（繁體）
    * - 照片是繁體中文：中文 → 目前用的另一邊語言（兩邊都是中文就英文）
-   * - 認不出來或不在 20 種裡面：照原本選的不動，known: false
+   * - 認不出來或不在語言表裡面：照原本選的不動，known: false
    */
   function photoPair(detected, from, to) {
     var l = langByAzure(detected) || langBy(detected);
@@ -595,7 +769,8 @@
   }
 
   var Core = {
-    MAX_LEN: MAX_LEN, MM_MAX_BYTES: MM_MAX_BYTES, HISTORY_MAX: HISTORY_MAX, LANGS: LANGS,
+    MAX_LEN: MAX_LEN, MM_MAX_BYTES: MM_MAX_BYTES, HISTORY_MAX: HISTORY_MAX, LANGS: LANGS, LANG_GROUPS: LANG_GROUPS, langGroups: langGroups,
+    geminiQuota: geminiQuota, quotaMessage: quotaMessage, quotaReset: quotaReset,
     langBy: langBy, otherProvider: otherProvider, DEFAULT_PHRASES: DEFAULT_PHRASES, PHRASES_MAX: PHRASES_MAX,
     cleanPhrases: cleanPhrases, addPhrase: addPhrase, removePhrase: removePhrase, normalizeText: normalizeText, countChars: countChars, byteLength: byteLength, hasBopomofo: hasBopomofo, keyProblem: keyProblem,
     cleanSettings: cleanSettings, pickProvider: pickProvider, providerName: providerName,

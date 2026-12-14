@@ -11,10 +11,11 @@ test('語言表：代號不重複，每個服務的代碼都有', () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const l of Core.LANGS) {
     assert.ok(l.name && l.azure && l.speech, l.id);
-    assert.ok(l.mm || l.id === 'yue', l.id);   // 只有粵語沒有 MyMemory 代碼
+    assert.ok(l.mm === null || (typeof l.mm === 'string' && l.mm), l.id);   // null = MyMemory 不支援
   }
-  assert.equal(Core.LANGS.length, 20);
-  assert.equal(new Set(Core.LANGS.map((l) => l.azure)).size, 20);
+  assert.ok(Core.LANGS.length >= 90, '選單要有 90 種以上');
+  assert.equal(new Set(Core.LANGS.map((l) => l.azure.toLowerCase())).size, Core.LANGS.length);
+  assert.equal(new Set(Core.LANGS.map((l) => l.gem)).size, Core.LANGS.length);
   assert.equal(Core.langBy('zh').azure, 'zh-Hant');
   assert.equal(Core.langBy('zh').mm, 'zh-TW');
   assert.equal(Core.langBy('xx'), null);
@@ -427,7 +428,9 @@ test('照片語言：Azure 代碼對回 App 的語言', () => {
   assert.equal(Core.langByAzure('zh-hans').id, 'zhs');
   assert.equal(Core.langByAzure('pt-pt').id, 'pt');
   assert.equal(Core.langByAzure('tl').id, 'fil');
-  assert.equal(Core.langByAzure('sw'), null);      // 不在 20 種裡面
+  assert.equal(Core.langByAzure('xx'), null);      // 不在語言表裡面
+  assert.equal(Core.langByAzure('sw').id, 'sw');
+  assert.equal(Core.langByAzure('no').id, 'nb');
   assert.equal(Core.langByAzure(''), null);
 });
 
@@ -439,7 +442,8 @@ test('photoPair：外文翻成中文；中文翻成另一邊；認不出來不�
   assert.deepEqual(Core.photoPair('zh-Hant', 'zh', 'ja'), { from: 'zh', to: 'ja', known: true });
   assert.deepEqual(Core.photoPair('zh-Hant', 'th', 'zh'), { from: 'zh', to: 'th', known: true });
   assert.deepEqual(Core.photoPair('zh-Hant', 'ko', 'th'), { from: 'zh', to: 'ko', known: true });
-  assert.deepEqual(Core.photoPair('sw', 'zh', 'en'), { from: 'zh', to: 'en', known: false });
+  assert.deepEqual(Core.photoPair('xx', 'zh', 'en'), { from: 'zh', to: 'en', known: false });
+  assert.deepEqual(Core.photoPair('pl', 'zh', 'en'), { from: 'pl', to: 'zh', known: true });
   assert.deepEqual(Core.photoPair('', 'ja', 'zh'), { from: 'ja', to: 'zh', known: false });
 });
 
@@ -459,7 +463,7 @@ test('sw.js：每次都先問網站有沒有新版（不然更新後 10 分鐘�
   const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/sw.js'), 'utf8');
   assert.match(sw, /cache:\s*'no-cache'/);
   assert.match(sw, /FILES\.map\(fresh\)/);           // 安裝時存的檔案也要是最新的
-  assert.doesNotMatch(sw, /taco-translate-v[123]'/);      // 換新的快取名稱，舊的存檔會被清掉
+  assert.doesNotMatch(sw, /taco-translate-v[1234]'/);      // 換新的快取名稱，舊的存檔會被清掉
 });
 
 /* ---------- Gemini（2026-12：Azure 免費帳戶停用後改接） ---------- */
@@ -643,4 +647,116 @@ test('app.js：相機和相簿兩個 input 都有接到讀照片的流程', () =
   assert.match(app, /el\.photoIn\.addEventListener\('change', onPhoto\)/);
   assert.match(app, /pickPhoto\(true\)/);
   assert.match(app, /pickPhoto\(false\)/);
+});
+
+test('語言選單分組：常用的在最前面、原本 20 種順序不變，每個語言剛好在一組', () => {
+  const groups = Core.langGroups();
+  assert.equal(groups[0].name, '常用');
+  assert.deepEqual(groups[0].langs.map((l) => l.id),
+    ['zh', 'en', 'ja', 'ko', 'vi', 'th', 'id', 'fr', 'de', 'es', 'zhs', 'yue', 'fil', 'my', 'ms', 'hi', 'ar', 'ru', 'it', 'pt']);
+  const all = groups.flatMap((g) => g.langs.map((l) => l.id));
+  assert.equal(all.length, Core.LANGS.length);
+  assert.equal(new Set(all).size, all.length);
+  const known = Core.LANG_GROUPS.map((g) => g.id);
+  for (const l of Core.LANGS) assert.ok(known.includes(l.group || 'common'), l.id);
+  const noZh = Core.langGroups('zh').flatMap((g) => g.langs.map((l) => l.id));
+  assert.ok(!noZh.includes('zh'));
+  assert.equal(noZh.length, Core.LANGS.length - 1);
+});
+
+test('新加的語言：Gemini 照常送、MyMemory 不支援的會提示填金鑰', () => {
+  const req = Core.buildRequest('gemini', 'hello', 'en', 'pl', { geminiKey: 'k' });
+  assert.match(req.options.body, /Polish/);
+  assert.equal(Core.checkInput('mymemory', 'hello', 'en', 'pl'), '');
+  assert.match(Core.checkInput('mymemory', 'hello', 'en', 'bo'), /藏文/);
+  assert.equal(Core.checkInput('gemini', 'hello', 'en', 'bo'), '');
+  const mm = Core.buildRequest('mymemory', 'hello', 'en', 'nb', {});
+  assert.match(mm.url, /langpair=en%7Cno/);
+});
+
+test('拍照認語言：新語言的代碼認得到', () => {
+  const L = (lang) => Core.parseGeminiPhotoResponse(200, gemOk(JSON.stringify({ text: 'x', lang }))).lang;
+  assert.equal(L('pl'), 'pl');
+  assert.equal(L('tr-TR'), 'tr');
+  assert.equal(L('sr-Cyrl'), 'sr');
+  assert.equal(L('iw'), 'he');
+  assert.equal(L('mn'), 'mn');
+  assert.equal(L('xx'), '');
+});
+
+const quota429 = (details, message) => ({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: message || 'You exceeded your current quota.', details } });
+
+test('Gemini 額度用完：分得出每分鐘、每天，分不出來給通用說法', () => {
+  const minute = quota429([
+    { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaMetric: 'generativelanguage.googleapis.com/generate_content_free_tier_requests', quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] },
+    { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '34s' }
+  ]);
+  assert.deepEqual(Core.geminiQuota(minute), { kind: 'minute', retrySec: 34 });
+  const day = quota429([
+    { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [
+      { quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' },
+      { quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] },
+    { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '20s' }
+  ]);
+  assert.equal(Core.geminiQuota(day).kind, 'day');                 // 兩種都有：以每天為準
+  assert.equal(Core.geminiQuota(quota429([{ retryDelay: '50.2s' }])).kind, 'minute');   // 只說等幾十秒
+  assert.equal(Core.geminiQuota(quota429(undefined, 'Quota exceeded for requests per day')).kind, 'day');
+  assert.equal(Core.geminiQuota(quota429()).kind, '');
+  assert.equal(Core.geminiQuota(null).kind, '');
+  assert.equal(Core.geminiQuota({ error: { details: [null, 'x', { violations: [null] }] } }).kind, '');
+
+  const err = (json) => { try { Core.parseResponse('gemini', 429, json); } catch (e) { return e; } return null; };
+  const em = err(minute);
+  assert.equal(em.quota, 'minute');
+  assert.match(em.message, /每分鐘/); assert.match(em.message, /34 秒/); assert.match(em.message, /不會扣錢/);
+  const ed = err(day);
+  assert.equal(ed.quota, 'day');
+  assert.match(ed.message, /今天/); assert.match(ed.message, /下午 [34] 點/); assert.match(ed.message, /MyMemory/);
+  const eu = err(quota429());
+  assert.equal(eu.quota, 'unknown');
+  assert.match(eu.message, /等一分鐘/); assert.match(eu.message, /下午 [34] 點/);
+  // 拍照也一樣
+  let ep; try { Core.parseGeminiPhotoResponse(429, minute); } catch (e) { ep = e; }
+  assert.equal(ep.quota, 'minute');
+  // 其他錯誤不會被當成額度用完
+  let e5; try { Core.parseResponse('gemini', 500, { error: { status: 'INTERNAL' } }); } catch (e) { e5 = e; }
+  assert.equal(e5.quota, undefined);
+});
+
+test('額度重算時間：冬天台灣下午 4 點、夏令下午 3 點；過了就說明天；切換夏令那天也對', () => {
+  const R = (iso) => { const r = Core.quotaReset(new Date(iso)); return [r.hour, r.tomorrow, r.at.toISOString()]; };
+  assert.deepEqual(R('2026-12-14T03:00:00Z'), [16, false, '2026-12-14T08:00:00.000Z']);   // 台灣早上 11 點：今天下午 4 點
+  assert.deepEqual(R('2026-12-14T12:00:00Z'), [16, true, '2026-12-15T08:00:00.000Z']);    // 台灣晚上 8 點：明天下午 4 點
+  assert.deepEqual(R('2026-07-01T03:00:00Z'), [15, false, '2026-07-01T07:00:00.000Z']);
+  assert.deepEqual(R('2026-03-08T09:00:00Z'), [15, true, '2026-03-09T07:00:00.000Z']);    // 美國 3/8 開始夏令
+  assert.deepEqual(R('2026-11-01T08:30:00Z'), [16, true, '2026-11-02T08:00:00.000Z']);    // 美國 11/1 結束夏令
+  assert.match(Core.quotaMessage('day', 0, new Date('2026-12-14T12:00:00Z')), /台灣時間明天下午 4 點/);
+  assert.match(Core.quotaMessage('day', 0, new Date('2026-07-01T03:00:00Z')), /台灣時間今天下午 3 點/);
+  assert.match(Core.quotaMessage('', 0, new Date('2026-12-14T03:00:00Z')), /今天下午 4 點/);
+  assert.match(Core.quotaMessage('minute', 0), /等一分鐘/);
+  assert.match(Core.quotaMessage('minute', 600), /等一分鐘/);
+});
+
+test('額度提示框：index.html 有提示框和「知道了」，app.js 打字和拍照失敗都會跳', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
+  assert.match(html, /id="quotaBox"[^>]*hidden/);
+  for (const id of ['quotaMsg', 'btnQuotaOk']) assert.match(html, new RegExp('id="' + id + '"'));
+  const app = fs.readFileSync(path.join(__dirname, '../web/app.js'), 'utf8');
+  assert.equal((app.match(/showQuota\(e\);/g) || []).length, 2);
+  assert.match(app, /quotaOk\.addEventListener\('click', closeQuota\)/);
+  assert.match(app, /quotaQuietUntil/);   // 關掉後不會每打一個字就再跳
+});
+
+test('小修修正：塔吉克文拿掉（Azure 不支援）、換文字寫法不合併、Google 舊代碼認得', () => {
+  assert.equal(Core.langBy('tg'), null);
+  assert.equal(Core.langByAzure('sr-Latn'), null);
+  assert.equal(Core.langByAzure('mn-Mong'), null);
+  assert.equal(Core.langByAzure('sr-Cyrl').id, 'sr');
+  assert.equal(Core.langByAzure('tr-TR').id, 'tr');
+  assert.equal(Core.langByAzure('zh-TW').id, 'zh');
+  assert.equal(Core.langByAzure('iw').id, 'he');
+  assert.equal(Core.langByAzure('in').id, 'id');
+  assert.equal(Core.langByAzure('zh-CN').id, 'zhs');
+  assert.equal(Core.langByAzure('zh-HK').id, 'zh');
 });
