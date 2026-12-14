@@ -723,10 +723,16 @@ test('Gemini 額度用完：分得出每分鐘、每天，分不出來給通用�
   assert.equal(e5.quota, undefined);
 });
 
-test('額度重算時間：冬天台灣下午 4 點、美國夏令時間下午 3 點；等太久不寫秒數', () => {
-  assert.equal(Core.quotaResetHourTW(new Date('2026-12-14T03:00:00Z')), 16);
-  assert.equal(Core.quotaResetHourTW(new Date('2026-07-01T03:00:00Z')), 15);
-  assert.match(Core.quotaMessage('day', 0, new Date('2026-07-01T03:00:00Z')), /下午 3 點/);
+test('額度重算時間：冬天台灣下午 4 點、夏令下午 3 點；過了就說明天；切換夏令那天也對', () => {
+  const R = (iso) => { const r = Core.quotaReset(new Date(iso)); return [r.hour, r.tomorrow, r.at.toISOString()]; };
+  assert.deepEqual(R('2026-12-14T03:00:00Z'), [16, false, '2026-12-14T08:00:00.000Z']);   // 台灣早上 11 點：今天下午 4 點
+  assert.deepEqual(R('2026-12-14T12:00:00Z'), [16, true, '2026-12-15T08:00:00.000Z']);    // 台灣晚上 8 點：明天下午 4 點
+  assert.deepEqual(R('2026-07-01T03:00:00Z'), [15, false, '2026-07-01T07:00:00.000Z']);
+  assert.deepEqual(R('2026-03-08T09:00:00Z'), [15, true, '2026-03-09T07:00:00.000Z']);    // 美國 3/8 開始夏令
+  assert.deepEqual(R('2026-11-01T08:30:00Z'), [16, true, '2026-11-02T08:00:00.000Z']);    // 美國 11/1 結束夏令
+  assert.match(Core.quotaMessage('day', 0, new Date('2026-12-14T12:00:00Z')), /台灣時間明天下午 4 點/);
+  assert.match(Core.quotaMessage('day', 0, new Date('2026-07-01T03:00:00Z')), /台灣時間今天下午 3 點/);
+  assert.match(Core.quotaMessage('', 0, new Date('2026-12-14T03:00:00Z')), /今天下午 4 點/);
   assert.match(Core.quotaMessage('minute', 0), /等一分鐘/);
   assert.match(Core.quotaMessage('minute', 600), /等一分鐘/);
 });
@@ -738,7 +744,8 @@ test('額度提示框：index.html 有提示框和「知道了」，app.js 打�
   for (const id of ['quotaMsg', 'btnQuotaOk']) assert.match(html, new RegExp('id="' + id + '"'));
   const app = fs.readFileSync(path.join(__dirname, '../web/app.js'), 'utf8');
   assert.equal((app.match(/showQuota\(e\);/g) || []).length, 2);
-  assert.match(app, /quotaOk\.addEventListener\('click'/);
+  assert.match(app, /quotaOk\.addEventListener\('click', closeQuota\)/);
+  assert.match(app, /quotaQuietUntil/);   // 關掉後不會每打一個字就再跳
 });
 
 test('小修修正：塔吉克文拿掉（Azure 不支援）、換文字寫法不合併、Google 舊代碼認得', () => {
@@ -750,4 +757,6 @@ test('小修修正：塔吉克文拿掉（Azure 不支援）、換文字寫法�
   assert.equal(Core.langByAzure('zh-TW').id, 'zh');
   assert.equal(Core.langByAzure('iw').id, 'he');
   assert.equal(Core.langByAzure('in').id, 'id');
+  assert.equal(Core.langByAzure('zh-CN').id, 'zhs');
+  assert.equal(Core.langByAzure('zh-HK').id, 'zh');
 });

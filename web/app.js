@@ -48,12 +48,21 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.toast.hidden = true; }, 2600);
   }
-  /* Gemini 額度用完：跳出提示框，按「知道了」才關（同一個提示開著時只更新文字，不會一直跳） */
+  /* Gemini 額度用完：跳出提示框，按「知道了」才關。
+     關掉後先不再跳：每天上限等到額度重算，其他等 2 分鐘（狀態列還是會顯示紅字），免得每打一個字就跳一次 */
+  var quotaQuietUntil = 0, quotaKind = '';
   function showQuota(e) {
     if (!e || !e.quota) return false;
+    if (Date.now() < quotaQuietUntil && (quotaKind === e.quota || quotaKind === 'day')) return false;
+    quotaKind = e.quota;
     el.quotaMsg.textContent = e.message;
     el.quotaBox.hidden = false;
+    el.quotaOk.focus();
     return true;
+  }
+  function closeQuota() {
+    el.quotaBox.hidden = true;
+    quotaQuietUntil = quotaKind === 'day' ? Core.quotaReset().at.getTime() : Date.now() + 2 * 60000;
   }
   function setStatus(msg, isErr) {
     el.status.textContent = msg || '';
@@ -805,7 +814,8 @@
   el.src.addEventListener('input', function () { cancelPhoto(); updateCount(); schedule(); });   // 自己動手打字了，還在讀的照片就不要再蓋掉原文
   el.photo.addEventListener('click', function () { pickPhoto(true); });
   el.album.addEventListener('click', function () { pickPhoto(false); });
-  el.quotaOk.addEventListener('click', function () { el.quotaBox.hidden = true; });
+  el.quotaOk.addEventListener('click', closeQuota);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !el.quotaBox.hidden) closeQuota(); });
   el.photoIn.addEventListener('change', onPhoto);
   el.photoCam.addEventListener('change', onPhoto);
   $('btnGemSave').addEventListener('click', saveGemini);

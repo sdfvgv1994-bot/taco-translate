@@ -396,7 +396,6 @@
     }, settings);
   }
 
-  /* 把 Gemini 回的錯誤變成看得懂的中文；what 是「翻譯」或「照片辨識」 */
   /* Gemini 回 429 時，看是哪一種上限：
      - 'minute'：每分鐘（或每分鐘字數）上限，等一下就好
      - 'day'：每天上限，要等太平洋時間半夜（台灣下午 4 點，美國夏令時間是下午 3 點）重算
@@ -424,14 +423,35 @@
     return { kind: kind, retrySec: retrySec };
   }
 
-  /* 額度重算是太平洋時間半夜：冬天台灣下午 4 點、美國夏令時間下午 3 點 */
-  function quotaResetHourTW(now) {
+  /* 額度重算是太平洋時間半夜：冬天台灣下午 4 點、美國夏令時間下午 3 點。
+     回傳下一次重算：{ at: 時間, hour: 台灣幾點（24 小時制）, tomorrow: 是不是台灣的明天 } */
+  function quotaReset(now) {
+    now = now || new Date();
+    var ms = now.getTime(), H = 3600000;
+    var tw = new Date(ms + 8 * H);                       // 台灣固定 UTC+8，沒有夏令時間
+    var twDay = Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate());
+    var at = null;
     try {
-      var name = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'short' })
-        .formatToParts(now || new Date()).filter(function (p) { return p.type === 'timeZoneName'; })[0];
-      if (name && /PDT/.test(name.value)) return 15;
-    } catch (e) { /* 瀏覽器不支援就用冬天的時間 */ }
-    return 16;
+      var fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' });
+      var part = function (d, t) { return Number(fmt.formatToParts(d).filter(function (p) { return p.type === t; })[0].value); };
+      var y = part(now, 'year'), mo = part(now, 'month'), d = part(now, 'day');
+      [8, 7].some(function (off) {                       // 太平洋明天 0 點 = UTC 08:00（冬天）或 07:00（夏令）
+        var c = new Date(Date.UTC(y, mo - 1, d + 1, off));
+        if (part(c, 'hour') === 0 && c.getTime() > ms) { at = c; return true; }
+        return false;
+      });
+    } catch (e) { at = null; }
+    if (!at) {                                            // 瀏覽器沒有時區資料：當作冬天，台灣下午 4 點
+      at = new Date(twDay - 8 * H + 16 * H);
+      if (at.getTime() <= ms) at = new Date(at.getTime() + 24 * H);
+    }
+    var atTw = new Date(at.getTime() + 8 * H);
+    return { at: at, hour: atTw.getUTCHours(), tomorrow: Date.UTC(atTw.getUTCFullYear(), atTw.getUTCMonth(), atTw.getUTCDate()) > twDay };
+  }
+
+  function quotaResetText(now) {
+    var r = quotaReset(now);
+    return '台灣時間' + (r.tomorrow ? '明天' : '今天') + '下午 ' + (r.hour - 12) + ' 點';
   }
 
   function quotaMessage(kind, retrySec, now) {
@@ -440,11 +460,12 @@
       return 'Gemini 每分鐘的免費次數用完了，等' + wait + '再試就好（不會扣錢）。';
     }
     if (kind === 'day') {
-      return 'Gemini 今天的免費次數用完了（不會扣錢），台灣時間下午 ' + (quotaResetHourTW(now) - 12) + ' 點會重算額度。在那之前可以到「設定」把翻譯服務改成 MyMemory。';
+      return 'Gemini 今天的免費次數用完了（不會扣錢），' + quotaResetText(now) + '會重算額度。在那之前可以到「設定」把翻譯服務改成 MyMemory。';
     }
-    return 'Gemini 的免費次數暫時用完了（不會扣錢）。可能是每分鐘的上限，等一分鐘再試；如果一直這樣，就是今天的額度用完了，台灣時間下午 ' + (quotaResetHourTW(now) - 12) + ' 點會重算。';
+    return 'Gemini 的免費次數暫時用完了（不會扣錢）。可能是每分鐘的上限，等一分鐘再試；如果一直這樣，就是今天的額度用完了，' + quotaResetText(now) + '會重算。';
   }
 
+  /* 把 Gemini 回的錯誤變成看得懂的中文；what 是「翻譯」或「照片辨識」 */
   function geminiError(status, json, what) {
     var err = json && json.error;
     var st = err && err.status ? String(err.status) : '';
@@ -605,6 +626,8 @@
     if (code === 'pt-pt' || code === 'pt-br') code = 'pt';
     if (code === 'tl') code = 'fil';
     if (code === 'no' || code === 'nn') code = 'nb';
+    if (/^zh[-_](cn|sg)$/.test(code)) code = 'zh-hans';
+    if (/^zh[-_](tw|hk|mo)$/.test(code)) code = 'zh-hant';
     if (code === 'iw') code = 'he';                     // Google 的舊代碼
     if (code === 'in') code = 'id';
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].azure.toLowerCase() === code) return LANGS[i];
@@ -747,7 +770,7 @@
 
   var Core = {
     MAX_LEN: MAX_LEN, MM_MAX_BYTES: MM_MAX_BYTES, HISTORY_MAX: HISTORY_MAX, LANGS: LANGS, LANG_GROUPS: LANG_GROUPS, langGroups: langGroups,
-    geminiQuota: geminiQuota, quotaMessage: quotaMessage, quotaResetHourTW: quotaResetHourTW,
+    geminiQuota: geminiQuota, quotaMessage: quotaMessage, quotaReset: quotaReset,
     langBy: langBy, otherProvider: otherProvider, DEFAULT_PHRASES: DEFAULT_PHRASES, PHRASES_MAX: PHRASES_MAX,
     cleanPhrases: cleanPhrases, addPhrase: addPhrase, removePhrase: removePhrase, normalizeText: normalizeText, countChars: countChars, byteLength: byteLength, hasBopomofo: hasBopomofo, keyProblem: keyProblem,
     cleanSettings: cleanSettings, pickProvider: pickProvider, providerName: providerName,
