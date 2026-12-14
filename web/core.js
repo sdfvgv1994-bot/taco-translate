@@ -475,9 +475,11 @@
     (Array.isArray(err.details) ? err.details : []).forEach(function (d) {
       (d && Array.isArray(d.violations) ? d.violations : []).forEach(function (v) { if (v && v.quotaId) parts.push(String(v.quotaId)); });
     });
-    var m = String(err.message || '').replace(/\s+/g, ' ').trim();
-    if (m) parts.push(m.length > 160 ? m.slice(0, 160) + '…' : m);
-    return parts.join(' / ').replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[金鑰已遮]');
+    var m = typeof err.message === 'string' ? err.message.replace(/\s+/g, ' ').trim() : '';
+    if (m) parts.push(m);
+    // 先遮金鑰再截短，免得金鑰剛好被切一半、前半段露出來；整行最多 200 字，提示框才不會被撐爆
+    var out = parts.join(' / ').replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[金鑰已遮]');
+    return out.length > 200 ? out.slice(0, 200) + '…' : out;
   }
 
   /* 把 Gemini 回的錯誤變成看得懂的中文；what 是「翻譯」或「照片辨識」 */
@@ -491,7 +493,8 @@
     }
     // 402：這把金鑰的專案開了付費、但預付款餘額是 0。Google 不讓它翻，不是免費次數用完。
     // （Google 一般的額度訊息也會寫 "check your plan and billing details"，所以只看 402 和「預付、儲值」這類字）
-    if (status === 402 || /payment required|prepa(?:y|id)|credit balance|top[\s-]?up|insufficient (?:funds|balance)/i.test(msg)) {
+    if (status === 402 || ((status === 429 || st === 'RESOURCE_EXHAUSTED') &&
+        /payment required|prepa(?:y|id)|credit balance|top[\s-]?up|insufficient (?:funds|balance)/i.test(msg))) {
       var eb = new Error('Gemini 這把金鑰的專案開了付費，但預付款餘額是 0，Google 就不讓它翻（不是免費次數用完）。' +
         '可以到 Google AI Studio 換一把沒綁付款的免費金鑰，或自己去儲值。在那之前可以到「設定」把翻譯服務改成 MyMemory。');
       eb.quota = 'billing';

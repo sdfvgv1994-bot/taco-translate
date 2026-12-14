@@ -782,11 +782,26 @@ test('402 預付款用完：說成要付款或換免費金鑰，不說成免費�
 test('Google 原話：附在錯誤上，太長截短，像金鑰的字串遮掉', () => {
   assert.equal(Core.geminiDetail(null), '');
   assert.equal(Core.geminiDetail({ error: 'x' }), '');
-  assert.ok(Core.geminiDetail({ error: { status: 'X', message: 'y'.repeat(400) } }).length < 200);
+  assert.ok(Core.geminiDetail({ error: { status: 'X', message: 'y'.repeat(400) } }).length <= 201);
   assert.doesNotMatch(Core.geminiDetail({ error: { message: 'key AIzaSyA1234567890abcdefghij bad' } }), /AIza/);
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/index.html'), 'utf8');
   assert.match(html, /id="quotaDetail"[^>]*hidden/);
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/app.js'), 'utf8');
   assert.match(app, /Gemini 帳戶要付款才能用/);
   assert.match(app, /quotaKind === 'billing'/);
+});
+
+test('小修修正：金鑰先遮再截短、原話最多 200 字、只有額度或付款錯誤才看預付關鍵字、換金鑰後提示照樣跳', () => {
+  const cut = Core.geminiDetail({ error: { message: 'x'.repeat(150) + ' AIzaSyA12345678901234567890123456789' } });
+  assert.doesNotMatch(cut, /AIza/);
+  const many = { error: { status: 'RESOURCE_EXHAUSTED', details: [{ violations: Array.from({ length: 20 }, (_, i) => ({ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' + i })) }] } };
+  assert.ok(Core.geminiDetail(many).length <= 201);
+  assert.equal(Core.geminiDetail({ error: { message: { a: 1 } } }), '');
+  let e5; try { Core.parseResponse('gemini', 500, { error: { message: 'prepaid service internal' } }); } catch (x) { e5 = x; }
+  assert.notEqual(e5.quota, 'billing');
+  const fs = require('node:fs'), path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '../web/app.js'), 'utf8');
+  assert.match(app, /quotaQuietUntil = 0; quotaKind = '';/);
+  assert.match(app, /e\.quota !== 'billing'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../web/style.css'), 'utf8'), /\.quota \{[^}]*overflow-y: auto/);
 });

@@ -53,7 +53,8 @@
   var quotaQuietUntil = 0, quotaKind = '';
   function showQuota(e) {
     if (!e || !e.quota) return false;
-    if (Date.now() < quotaQuietUntil && (quotaKind === e.quota || quotaKind === 'day' || quotaKind === 'billing')) return false;
+    // 關掉後同一種不再跳；「今天用完」關掉後，每分鐘的也不跳（反正也翻不了）。要付款是另一回事，照樣跳
+    if (Date.now() < quotaQuietUntil && (quotaKind === e.quota || (quotaKind === 'day' && e.quota !== 'billing'))) return false;
     quotaKind = e.quota;
     el.quotaTitle.textContent = e.quota === 'billing' ? 'Gemini 帳戶要付款才能用' : 'Gemini 額度用完了';
     el.quotaMsg.textContent = e.message;
@@ -699,6 +700,7 @@
     if (bad) { gemMsg(bad, true); return; }
     settings = Core.cleanSettings(Object.assign({}, settings, { geminiKey: k }));
     cache.clear(); armedForgetG = false;
+    quotaQuietUntil = 0; quotaKind = '';      // 換了金鑰：舊金鑰的額度、付款狀況不算數，有問題要照樣跳
     var ok = saveSettings(); fillForm('gem'); renderSettings();
     if (el.src.value) translateNow();
     var fixed = settings.provider === 'azure' || settings.provider === 'mymemory';

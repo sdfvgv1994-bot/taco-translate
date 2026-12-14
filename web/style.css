@@ -155,11 +155,11 @@ h2 { margin: 0; font-size: 16px; font-weight: 900; }
   position: absolute; left: 16px; right: 16px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 19;
   padding: 14px 16px; border-radius: 14px; background: #FFFFFF; color: #0F172A; border: 2px solid #B3261E;
   box-shadow: 0 8px 24px rgba(15, 23, 42, .25);
+  max-height: calc(100% - 24px); overflow-y: auto;   /* 手機橫放或鍵盤彈出時，「知道了」也按得到 */
 }
 .quota-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #B3261E; }
 .quota-msg { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
 .quota-detail { margin: -6px 0 12px; font-size: 12px; line-height: 1.4; color: #6b7280; word-break: break-all; }
-.quota-detail[hidden] { display: none; }
 .quota-ok { display: block; margin-left: auto; height: 40px; padding: 0 18px; border: none; border-radius: 10px; background: #0F172A; color: #FFFFFF; font-size: 14px; font-weight: 700; }
 
 @media (max-height: 620px) {
