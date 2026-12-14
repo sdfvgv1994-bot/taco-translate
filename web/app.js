@@ -39,7 +39,7 @@
     photo: $('btnPhoto'), photoIn: $('photoIn'), album: $('btnAlbum'), photoCam: $('photoCam'),
     visKey: $('visKey'), visEndpoint: $('visEndpoint'), visMsg: $('visMsg'), visionNow: $('visionNow'), visForget: $('btnVisForget'),
     gemKey: $('gemKey'), gemMsg: $('gemMsg'), gemForget: $('btnGemForget'),
-    quotaBox: $('quotaBox'), quotaMsg: $('quotaMsg'), quotaOk: $('btnQuotaOk')
+    quotaBox: $('quotaBox'), quotaTitle: $('quotaTitle'), quotaMsg: $('quotaMsg'), quotaDetail: $('quotaDetail'), quotaOk: $('btnQuotaOk')
   };
 
   /* ---------- 小工具 ---------- */
@@ -53,16 +53,20 @@
   var quotaQuietUntil = 0, quotaKind = '';
   function showQuota(e) {
     if (!e || !e.quota) return false;
-    if (Date.now() < quotaQuietUntil && (quotaKind === e.quota || quotaKind === 'day')) return false;
+    if (Date.now() < quotaQuietUntil && (quotaKind === e.quota || quotaKind === 'day' || quotaKind === 'billing')) return false;
     quotaKind = e.quota;
+    el.quotaTitle.textContent = e.quota === 'billing' ? 'Gemini 帳戶要付款才能用' : 'Gemini 額度用完了';
     el.quotaMsg.textContent = e.message;
+    el.quotaDetail.textContent = e.detail ? 'Google 原話：' + e.detail : '';
+    el.quotaDetail.hidden = !e.detail;
     el.quotaBox.hidden = false;
     el.quotaOk.focus();
     return true;
   }
   function closeQuota() {
     el.quotaBox.hidden = true;
-    quotaQuietUntil = quotaKind === 'day' ? Core.quotaReset().at.getTime() : Date.now() + 2 * 60000;
+    // 每天上限：等到額度重算；要付款：不會自己好，30 分鐘內不再跳；其他等 2 分鐘
+    quotaQuietUntil = quotaKind === 'day' ? Core.quotaReset().at.getTime() : Date.now() + (quotaKind === 'billing' ? 30 : 2) * 60000;
   }
   function setStatus(msg, isErr) {
     el.status.textContent = msg || '';

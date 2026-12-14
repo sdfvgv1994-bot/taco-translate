@@ -158,6 +158,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 900; }
 }
 .quota-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #B3261E; }
 .quota-msg { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.quota-detail { margin: -6px 0 12px; font-size: 12px; line-height: 1.4; color: #6b7280; word-break: break-all; }
+.quota-detail[hidden] { display: none; }
 .quota-ok { display: block; margin-left: auto; height: 40px; padding: 0 18px; border: none; border-radius: 10px; background: #0F172A; color: #FFFFFF; font-size: 14px; font-weight: 700; }
 
 @media (max-height: 620px) {
