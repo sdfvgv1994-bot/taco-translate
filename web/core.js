@@ -465,6 +465,23 @@
     return 'Gemini 的免費次數暫時用完了（不會扣錢）。可能是每分鐘的上限，等一分鐘再試；如果一直這樣，就是今天的額度用完了，' + quotaResetText(now) + '會重算。';
   }
 
+  /* Google 的原話（英文），短短一行，跟著提示框一起顯示，截圖傳來就查得到真正原因；萬一裡面有像金鑰的字串就遮掉 */
+  function geminiDetail(json) {
+    var err = json && json.error;
+    if (!err || typeof err !== 'object') return '';
+    var parts = [];
+    if (err.code) parts.push(String(err.code));
+    if (err.status) parts.push(String(err.status));
+    (Array.isArray(err.details) ? err.details : []).forEach(function (d) {
+      (d && Array.isArray(d.violations) ? d.violations : []).forEach(function (v) { if (v && v.quotaId) parts.push(String(v.quotaId)); });
+    });
+    var m = typeof err.message === 'string' ? err.message.replace(/\s+/g, ' ').trim() : '';
+    if (m) parts.push(m);
+    // 先遮金鑰再截短，免得金鑰剛好被切一半、前半段露出來；整行最多 200 字，提示框才不會被撐爆
+    var out = parts.join(' / ').replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[金鑰已遮]');
+    return out.length > 200 ? out.slice(0, 200) + '…' : out;
+  }
+
   /* 把 Gemini 回的錯誤變成看得懂的中文；what 是「翻譯」或「照片辨識」 */
   function geminiError(status, json, what) {
     var err = json && json.error;
@@ -473,6 +490,16 @@
     var reason = '';
     if (err && Array.isArray(err.details)) {
       err.details.forEach(function (d) { if (d && typeof d.reason === 'string') reason = reason || d.reason; });
+    }
+    // 402：這把金鑰的專案開了付費、但預付款餘額是 0。Google 不讓它翻，不是免費次數用完。
+    // （Google 一般的額度訊息也會寫 "check your plan and billing details"，所以只看 402 和「預付、儲值」這類字）
+    if (status === 402 || ((status === 429 || st === 'RESOURCE_EXHAUSTED') &&
+        /payment required|prepa(?:y|id)|credit balance|top[\s-]?up|insufficient (?:funds|balance)/i.test(msg))) {
+      var eb = new Error('Gemini 這把金鑰的專案開了付費，但預付款餘額是 0，Google 就不讓它翻（不是免費次數用完）。' +
+        '可以到 Google AI Studio 換一把沒綁付款的免費金鑰，或自己去儲值。在那之前可以到「設定」把翻譯服務改成 MyMemory。');
+      eb.quota = 'billing';
+      eb.detail = geminiDetail(json);
+      return eb;
     }
     if (status === 401 || reason === 'API_KEY_INVALID' || /api key not valid|api_key_invalid/i.test(msg)) {
       return new Error('Gemini 金鑰不對，請到「設定」重新貼一次（到 Google AI Studio 複製）。');
@@ -484,6 +511,7 @@
       var q = geminiQuota(json);
       var e = new Error(quotaMessage(q.kind, q.retrySec));
       e.quota = q.kind || 'unknown';
+      e.detail = geminiDetail(json);
       return e;
     }
     if (status === 400 && what === '照片辨識' && st === 'INVALID_ARGUMENT') {
@@ -770,7 +798,7 @@
 
   var Core = {
     MAX_LEN: MAX_LEN, MM_MAX_BYTES: MM_MAX_BYTES, HISTORY_MAX: HISTORY_MAX, LANGS: LANGS, LANG_GROUPS: LANG_GROUPS, langGroups: langGroups,
-    geminiQuota: geminiQuota, quotaMessage: quotaMessage, quotaReset: quotaReset,
+    geminiQuota: geminiQuota, quotaMessage: quotaMessage, quotaReset: quotaReset, geminiDetail: geminiDetail,
     langBy: langBy, otherProvider: otherProvider, DEFAULT_PHRASES: DEFAULT_PHRASES, PHRASES_MAX: PHRASES_MAX,
     cleanPhrases: cleanPhrases, addPhrase: addPhrase, removePhrase: removePhrase, normalizeText: normalizeText, countChars: countChars, byteLength: byteLength, hasBopomofo: hasBopomofo, keyProblem: keyProblem,
     cleanSettings: cleanSettings, pickProvider: pickProvider, providerName: providerName,
