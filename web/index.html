@@ -34,9 +34,14 @@
             <span id="count" class="muted">0 字</span>
           </div>
           <div class="row-r">
-            <button id="btnPhoto" type="button" class="round line" aria-label="拍照翻譯：拍一張或從相簿選照片">
+            <button id="btnAlbum" type="button" class="round line" aria-label="從相簿選照片來翻譯">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+            </button>
+            <button id="btnPhoto" type="button" class="round line" aria-label="開相機拍照來翻譯">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg>
             </button>
+            <!-- capture="environment"：直接開後鏡頭。沒加的話，小米等新版 Android 會直接跳到相簿 -->
+            <input id="photoCam" type="file" accept="image/*" capture="environment" hidden>
             <input id="photoIn" type="file" accept="image/*" hidden>
             <button id="btnMic" type="button" class="mic" aria-label="按一下開始說話" aria-pressed="false">
               <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
