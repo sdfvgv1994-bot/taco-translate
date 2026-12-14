@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.cognitive.microsofttranslator.com https://api.mymemory.translated.net https://*.cognitiveservices.azure.com; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://generativelanguage.googleapis.com https://api.cognitive.microsofttranslator.com https://api.mymemory.translated.net https://*.cognitiveservices.azure.com; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0F172A">
 <title>對譯</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -125,16 +125,30 @@
           <p id="providerNow" class="p"></p>
           <label class="field">要用哪一家
             <select id="selProvider" class="sel">
-              <option value="auto">自動（有金鑰就用 Azure）</option>
+              <option value="auto">自動（有 Gemini 金鑰用 Gemini，其次 Azure）</option>
+              <option value="gemini">固定用 Gemini</option>
               <option value="mymemory">固定用 MyMemory</option>
               <option value="azure">固定用 Azure</option>
             </select>
           </label>
-          <p class="p muted">沒填金鑰時用 MyMemory（免註冊，每天約 5,000 字元，比較不準）。填了 Azure 金鑰就改用 Azure（比較準，每月免費 200 萬字元）。按「檢查翻譯」時，另一家也會收到這句話（有填金鑰才會送 Azure）。要翻的句子會送到這些服務，個資、密碼不要拿來翻。</p>
+          <p class="p muted">沒填金鑰時用 MyMemory（免註冊，每天約 5,000 字元，比較不準）。填了 Gemini 金鑰就改用 Gemini（Google 的 AI，翻得準，有粵語，免費版每分鐘、每天有次數上限）。按「檢查翻譯」時，另一家也會收到這句話。要翻的句子會送到這些服務，個資、密碼不要拿來翻。</p>
         </div>
         <div class="card">
-          <h2>Azure 金鑰</h2>
-          <p class="p muted">金鑰只存在這支手機的瀏覽器裡，只會送給 Azure，不會寫進程式。同一個網址底下你自己的其他網頁（遊戲、歌單）技術上也讀得到，所以 Azure 請用免費的 F0 方案。</p>
+          <h2>Gemini 金鑰</h2>
+          <p class="p muted">到 Google AI Studio 免費申請「API 金鑰」，貼在這裡。打字翻譯和拍照翻譯都用這一把。免費版送出去的句子和照片，Google 會拿去改進它的產品，所以有個資的東西不要拿來翻。金鑰只存在這支手機的瀏覽器裡，只會送給 Google，不會寫進程式。同一個網址底下你自己的其他網頁（遊戲、歌單）技術上也讀得到，所以請用沒有開付費的 Google 專案申請的金鑰，被拿去用也不會花到錢。</p>
+          <label class="field">金鑰（API key）
+            <input id="gemKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200">
+          </label>
+          <div class="btns">
+            <button id="btnGemSave" type="button" class="btn primary">儲存</button>
+            <button id="btnGemTest" type="button" class="btn">測試連線</button>
+            <button id="btnGemForget" type="button" class="btn">移除金鑰</button>
+          </div>
+          <p id="gemMsg" class="p" role="status"></p>
+        </div>
+        <div class="card">
+          <h2>Azure 金鑰（選填）</h2>
+          <p class="p muted">金鑰只存在這支手機的瀏覽器裡，只會送給 Azure，不會寫進程式。同一個網址底下你自己的其他網頁（遊戲、歌單）技術上也讀得到，所以 Azure 請用免費的 F0 方案。Azure 免費帳戶停用後這裡就不能用了，可以不填。</p>
           <label class="field">金鑰（Key）
             <input id="azKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200">
           </label>
@@ -149,9 +163,9 @@
           <p id="setMsg" class="p" role="status"></p>
         </div>
         <div class="card">
-          <h2>照片翻譯（Azure Vision）</h2>
+          <h2>照片翻譯（Azure Vision，選填）</h2>
           <p id="visionNow" class="p"></p>
-          <p class="p muted">這是另一把金鑰，跟上面翻譯用的不一樣：到 Azure 的 Vision 資源 →「金鑰與端點」複製「金鑰 1」和「端點」。照片會送到 Azure 讀出裡面的字，證件、病歷、有個資的東西不要拍。一樣只存在這支手機。</p>
+          <p class="p muted">有填 Gemini 金鑰就不用填這張。這是 Azure 的另一把金鑰，跟上面 Azure 翻譯用的不一樣：到 Azure 的 Vision 資源 →「金鑰與端點」複製「金鑰 1」和「端點」。照片會送到 Azure 讀出裡面的字，證件、病歷、有個資的東西不要拍。一樣只存在這支手機。</p>
           <label class="field">金鑰（金鑰 1）
             <input id="visKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200">
           </label>

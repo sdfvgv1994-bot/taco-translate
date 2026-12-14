@@ -3,7 +3,7 @@
  * 不問的話剛更新完那 10 分鐘可能拿到「新畫面＋舊程式」，新按鈕按了沒反應。
  * 檔案沒變時網站只回「沒變」，幾乎不花流量。 */
 'use strict';
-var CACHE = 'taco-translate-v2';
+var CACHE = 'taco-translate-v3';
 var FILES = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 function fresh(req) {

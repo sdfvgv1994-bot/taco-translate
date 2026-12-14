@@ -5,7 +5,7 @@
   var K_SET = 'taco-translate:v1:settings';
   var K_HIST = 'taco-translate:v1:history';
   var K_PH = 'taco-translate:v1:phrases';
-  var DEBOUNCE_MS = 800;
+  var DEBOUNCE_MS = 800, DEBOUNCE_GEMINI_MS = 1500;
 
   function $(id) { return document.getElementById(id); }
   function load(key) {
@@ -37,7 +37,8 @@
     phTo: $('phTo'), phIn: $('phIn'), phMsg: $('phMsg'), phList: $('phList'),
     histInfo: $('histInfo'), clearHist: $('btnClearHist'), forget: $('btnForget'), speechInfo: $('speechInfo'),
     photo: $('btnPhoto'), photoIn: $('photoIn'),
-    visKey: $('visKey'), visEndpoint: $('visEndpoint'), visMsg: $('visMsg'), visionNow: $('visionNow'), visForget: $('btnVisForget')
+    visKey: $('visKey'), visEndpoint: $('visEndpoint'), visMsg: $('visMsg'), visionNow: $('visionNow'), visForget: $('btnVisForget'),
+    gemKey: $('gemKey'), gemMsg: $('gemMsg'), gemForget: $('btnGemForget')
   };
 
   /* ---------- 小工具 ---------- */
@@ -101,7 +102,8 @@
   }
   function schedule() {
     clearTimeout(timer);
-    timer = setTimeout(translateNow, DEBOUNCE_MS);
+    // Gemini 免費版每分鐘有次數上限，停久一點再送，邊打邊停才不會一直撞到上限
+    timer = setTimeout(translateNow, Core.pickProvider(settings) === 'gemini' ? DEBOUNCE_GEMINI_MS : DEBOUNCE_MS);
   }
   function translateNow() {
     clearTimeout(timer);
@@ -319,7 +321,7 @@
     var sig = cmpAbort ? cmpAbort.signal : undefined;
     var c = { from: current.from, to: current.to, src: current.src, dst: current.dst };
     var my = ++cmpSeq;
-    var p = Core.pickProvider(settings), o = Core.otherProvider(settings, p);
+    var p = Core.pickProvider(settings), o = Core.otherProvider(settings, p, current.from, current.to);
     var fromName = Core.langBy(c.from).name, toName = Core.langBy(c.to).name;
     el.cmpBody.textContent = '';
     var note = node('p', 'cmp-note', '');
@@ -346,14 +348,14 @@
         if (results.b == null) { rowB.setDst(errText(e, o), true); rowB.setBack('—', false); } else rowB.setBack(errText(e, o), true);
       });
     } else {
-      el.cmpBody.appendChild(node('p', 'p muted', '想看另一家的翻法，到「設定」填 Azure 金鑰（免費版就好）。'));
+      el.cmpBody.appendChild(node('p', 'p muted', '想看另一家的翻法，到「設定」填 Gemini 金鑰（免費就能申請）。'));
     }
     el.cmpBody.appendChild(note);
     openOverlay('cmp');
     $('btnCmpClose').focus();
   }
 
-  /* ---------- 拍照翻譯：照片 → 縮小 → Azure Vision 讀字 → 填進原文 → 照平常的流程翻 ---------- */
+  /* ---------- 拍照翻譯：照片 → 縮小 → Gemini（或 Azure Vision）讀字 → 填進原文 → 照平常的流程翻 ---------- */
   var photoSeq = 0, photoAbort = null;
   function viaImg(file) {
     return new Promise(function (ok, bad) {
@@ -394,6 +396,30 @@
       status = res.status; return res.json().catch(function () { return null; });
     }).then(function (json) { return Core.parseVisionResponse(status, json); });
   }
+  /* Blob 轉成 base64（Gemini 要把照片放在 JSON 裡送） */
+  function toBase64(blob) {
+    return new Promise(function (ok, bad) {
+      var r = new FileReader();
+      r.onload = function () { var s = String(r.result || ''); ok(s.slice(s.indexOf(',') + 1)); };
+      r.onerror = function () { bad(new Error('這張照片讀不進來，換一張或用相機重拍試試。')); };
+      r.readAsDataURL(blob);
+    });
+  }
+  /* 回傳 { text, lang }：lang 是 App 的語言代號，Gemini 讀字時順便認好了 */
+  function callGeminiPhoto(image, s, signal) {
+    return toBase64(image).then(function (b64) {
+      var req = Core.buildGeminiPhotoRequest(b64, image.type || 'image/jpeg', s), status = 0;
+      if (signal) req.options.signal = signal;
+      return fetch(req.url, req.options).then(function (res) {
+        status = res.status; return res.json().catch(function () { return null; });
+      }).then(function (json) { return Core.parseGeminiPhotoResponse(status, json); });
+    });
+  }
+  /* 讀照片裡的字：Gemini 一次就連語言一起認好；Azure Vision 只讀字，語言另外用 Azure 翻譯認 */
+  function readPhoto(image, signal) {
+    if (Core.photoEngine(settings) === 'gemini') return callGeminiPhoto(image, settings, signal);
+    return callVision(image, settings, signal).then(function (text) { return { text: text, lang: null }; });
+  }
   /* 用 Azure 翻譯認語言；沒填翻譯金鑰、固定用 MyMemory、或任何失敗都回 ''，照原本的語言翻 */
   function detectLang(text, signal) {
     if (Core.pickProvider(settings) !== 'azure') return Promise.resolve('');
@@ -415,9 +441,9 @@
     setPhotoBusy(false);
   }
   function pickPhoto() {
-    if (!Core.visionReady(settings)) {
-      toast('先到「設定」填照片翻譯的金鑰和端點');
-      showView('viewSettings'); el.visKey.focus(); return;
+    if (!Core.photoEngine(settings)) {
+      toast('先到「設定」填 Gemini 金鑰，就能拍照翻譯');
+      showView('viewSettings'); el.gemKey.focus(); return;
     }
     stopMic();
     el.photoIn.click();          // 手機會問要用相機拍，還是從相簿選
@@ -435,12 +461,14 @@
     setPhotoBusy(true); showResult(null); setStatus('讀取照片裡的字…');
     shrinkPhoto(file).then(function (img) {
       if (my !== photoSeq) return null;
-      return callVision(img, settings, sig);
-    }).then(function (text) {
-      if (text == null || my !== photoSeq) return null;
-      var r = Core.limitText(text);
-      setStatus('認照片是什麼語言…');
-      return detectLang(r.text, sig).then(function (code) {
+      return readPhoto(img, sig);
+    }).then(function (got) {
+      if (got == null || my !== photoSeq) return null;
+      var r = Core.limitText(got.text);
+      var langStep;
+      if (got.lang !== null) langStep = Promise.resolve(got.lang);       // Gemini 已經認好了（認不出來是 ''）
+      else { setStatus('認照片是什麼語言…'); langStep = detectLang(r.text, sig); }
+      return langStep.then(function (code) {
         if (my !== photoSeq) return;
         var oldFrom = settings.from, oldTo = settings.to;
         var p = Core.photoPair(code, settings.from, settings.to);
@@ -452,7 +480,7 @@
         if (p.known && (p.from !== oldFrom || p.to !== oldTo)) {
           notes.push('照片是' + Core.langBy(p.from).name + '，自動改成 ' + Core.langBy(p.from).name + ' → ' + Core.langBy(p.to).name);
         } else if (!p.known) {
-          notes.push(Core.pickProvider(settings) === 'azure' ? '認不出照片的語言，照目前選的語言翻；不對的話自己換原文語言' : '要自動認照片語言，到「設定」填 Azure 翻譯金鑰；現在照目前選的語言翻');
+          notes.push(Core.photoEngine(settings) === 'gemini' || Core.pickProvider(settings) === 'azure' ? '認不出照片的語言，照目前選的語言翻；不對的話自己換原文語言' : '要自動認照片語言，到「設定」填 Gemini 金鑰；現在照目前選的語言翻');
         }
         if (r.cut) notes.push('字太多，只翻前 ' + Core.MAX_LEN + ' 個字');
         if (notes.length) toast(notes.join('；'));
@@ -573,9 +601,10 @@
   function renderSettings() {
     var p = Core.pickProvider(settings);
     el.tag.textContent = Core.providerName(p);
-    var wantAzure = settings.provider === 'azure' && !settings.azureKey;
+    var want = settings.provider, missing = (want === 'azure' || want === 'gemini') && p !== want;
     el.providerNow.textContent = '目前使用：' + Core.providerName(p) +
-      (wantAzure ? '（你選了 Azure，但還沒填金鑰，先用 MyMemory）' : p === 'azure' ? '（已填金鑰）' : settings.provider === 'mymemory' ? '（固定）' : '（還沒填 Azure 金鑰）');
+      (missing ? '（你選了 ' + Core.providerName(want) + '，但還沒填它的金鑰，先用 MyMemory）' :
+        p !== 'mymemory' ? '（已填金鑰）' : want === 'mymemory' ? '（固定）' : '（還沒填 Gemini 或 Azure 金鑰）');
     el.selProvider.value = settings.provider;
     el.forget.textContent = armedForget ? '再按一次確定移除' : '移除金鑰';
     el.forget.className = 'btn' + (armedForget ? ' armed' : '');
@@ -585,25 +614,31 @@
     el.clearHist.className = 'btn' + (armedClear ? ' armed' : '');
     el.speechInfo.textContent = '語音輸入：' + (SR ? '這個瀏覽器可以用' : '這個瀏覽器不支援，請改用 Chrome') +
       '。朗讀：' + ('speechSynthesis' in window ? '可以用' : '不支援') + '。';
-    el.visionNow.textContent = '拍照翻譯：' + (Core.visionReady(settings) ? '可以用了（已填金鑰和端點）' : '還沒設定，填好下面兩格就能用');
+    var pe = Core.photoEngine(settings);
+    el.visionNow.textContent = '拍照翻譯：' + (pe === 'gemini' ? '用 Gemini（已填 Gemini 金鑰，這張卡片可以不用填）' :
+      pe === 'azure' ? '用 Azure Vision（已填金鑰和端點）' : '還沒設定。填上面的 Gemini 金鑰就能用，或填下面兩格用 Azure');
+    el.gemForget.textContent = armedForgetG ? '再按一次確定移除' : '移除金鑰';
+    el.gemForget.className = 'btn' + (armedForgetG ? ' armed' : '');
     el.visForget.textContent = armedForgetV ? '再按一次確定移除' : '移除金鑰';
     el.visForget.className = 'btn' + (armedForgetV ? ' armed' : '');
   }
-  function fillForm() {
-    el.azKey.value = settings.azureKey; el.azRegion.value = settings.azureRegion;
-    el.visKey.value = settings.visionKey; el.visEndpoint.value = settings.visionEndpoint;
+  /* 把存好的設定填回輸入框。card 有給就只填那一張卡片，別張卡片還沒存的輸入不會被蓋掉 */
+  function fillForm(card) {
+    if (!card || card === 'gem') el.gemKey.value = settings.geminiKey;
+    if (!card || card === 'az') { el.azKey.value = settings.azureKey; el.azRegion.value = settings.azureRegion; }
+    if (!card || card === 'vis') { el.visKey.value = settings.visionKey; el.visEndpoint.value = settings.visionEndpoint; }
   }
   function formSettings() {
     return Core.cleanSettings({ azureKey: el.azKey.value, azureRegion: el.azRegion.value, provider: settings.provider, from: settings.from, to: settings.to,
-      visionKey: settings.visionKey, visionEndpoint: settings.visionEndpoint });      // 照片翻譯的金鑰另外存，這裡原樣帶著
+      visionKey: settings.visionKey, visionEndpoint: settings.visionEndpoint, geminiKey: settings.geminiKey });      // 其他卡片的金鑰另外存，這裡原樣帶著
   }
   function saveForm() {
     var next = formSettings(), bad = Core.keyProblem(next.azureKey);
     if (bad) { setMsg(bad, true); return; }
     settings = next; cache.clear(); armedForget = false;
-    var ok = saveSettings(); fillForm(); renderSettings();
+    var ok = saveSettings(); fillForm('az'); renderSettings();
     if (el.src.value) translateNow();                      // 換了翻譯來源，畫面上的結果跟著重翻
-    setMsg(ok ? (settings.azureKey ? '已儲存，之後用 Azure 翻譯。' : '已儲存。沒有金鑰，用 MyMemory 翻譯。') : '存不進去，手機瀏覽器可能關掉了儲存功能。', !ok);
+    setMsg(ok ? '已儲存，目前用 ' + Core.providerName(Core.pickProvider(settings)) + ' 翻譯。' : '存不進去，手機瀏覽器可能關掉了儲存功能。', !ok);
   }
   function testForm() {
     var s = formSettings();
@@ -621,7 +656,50 @@
     if (!armedForget) { armedForget = true; renderSettings(); return; }
     armedForget = false;
     settings.azureKey = ''; settings.azureRegion = ''; cache.clear();
-    saveSettings(); fillForm(); renderSettings(); setMsg('金鑰已從這支手機移除，改用 MyMemory。');
+    saveSettings(); fillForm('az'); renderSettings(); setMsg('Azure 金鑰已從這支手機移除，目前用 ' + Core.providerName(Core.pickProvider(settings)) + ' 翻譯。');
+    if (el.src.value) translateNow();
+  }
+  /* Gemini 金鑰：獨立一張卡片，存、測、移除都不會動到 Azure 的金鑰 */
+  var armedForgetG = false, gemTestSeq = 0;      // gemTestSeq：連按測試或測完馬上移除時，舊的結果不要蓋上來
+  function gemMsg(msg, isErr) { el.gemMsg.textContent = msg || ''; el.gemMsg.className = 'p' + (isErr ? ' err' : ''); }
+  function saveGemini() {
+    var k = el.gemKey.value.trim(), bad = Core.keyProblem(k);
+    if (!k) { gemMsg(settings.geminiKey ? '欄位是空的。要移除金鑰請按「移除金鑰」。' : '先貼上金鑰再儲存。', true); return; }
+    if (bad) { gemMsg(bad, true); return; }
+    settings = Core.cleanSettings(Object.assign({}, settings, { geminiKey: k }));
+    cache.clear(); armedForgetG = false;
+    var ok = saveSettings(); fillForm('gem'); renderSettings();
+    if (el.src.value) translateNow();
+    var fixed = settings.provider === 'azure' || settings.provider === 'mymemory';
+    gemMsg(!ok ? '存不進去，手機瀏覽器可能關掉了儲存功能。' :
+      fixed ? '已儲存，拍照會用 Gemini。不過上面「翻譯來源」選的是固定用 ' + Core.providerName(settings.provider) + '，打字翻譯要用 Gemini 的話，改成「自動」或「固定用 Gemini」。' :
+      '已儲存。目前用 ' + Core.providerName(Core.pickProvider(settings)) + ' 翻譯，拍照也用 Gemini。', !ok || fixed);
+  }
+  function testGemini() {
+    var k = el.gemKey.value.trim();
+    if (!k) { gemMsg('先貼上金鑰再測試。', true); return; }
+    if (Core.keyProblem(k)) { gemMsg(Core.keyProblem(k), true); return; }
+    if (navigator.onLine === false) { gemMsg('現在沒有網路。', true); return; }
+    gemMsg('測試中…');
+    var my = ++gemTestSeq;
+    var req = Core.buildRequest('gemini', '你好', 'zh', 'en', Core.cleanSettings({ geminiKey: k })), status = 0;
+    fetch(req.url, req.options).then(function (res) { status = res.status; return res.json().catch(function () { return null; }); })
+      .then(function (json) {
+        var out = Core.parseResponse('gemini', status, json);
+        if (my === gemTestSeq) gemMsg('連線成功：「你好」→「' + out + '」。' + (settings.geminiKey === k ? '' : '記得按「儲存」。'));
+      })
+      .catch(function (e) {
+        if (my !== gemTestSeq) return;
+        gemMsg(e && e.name === 'TypeError' ? '連不上 Gemini。網路正常的話，可能是瀏覽器擋住了直接連線，把這段話告訴小修。' : (e && e.message) || '測試失敗。', true);
+      });
+  }
+  function forgetGemini() {
+    if (!settings.geminiKey && !el.gemKey.value) { gemMsg('目前沒有存 Gemini 金鑰。'); return; }
+    if (!armedForgetG) { armedForgetG = true; renderSettings(); return; }
+    armedForgetG = false; gemTestSeq++;
+    settings.geminiKey = ''; cache.clear();
+    saveSettings(); fillForm('gem'); renderSettings();
+    gemMsg('Gemini 金鑰已從這支手機移除，目前用 ' + Core.providerName(Core.pickProvider(settings)) + ' 翻譯。');
     if (el.src.value) translateNow();
   }
   /* 照片翻譯的金鑰：獨立一張卡片，存、測、移除都不會動到翻譯用的金鑰 */
@@ -642,7 +720,7 @@
     if (bad) { visMsg(bad, true); return; }
     settings = Core.cleanSettings(Object.assign({}, settings, { visionKey: f.key, visionEndpoint: f.endpoint }));
     armedForgetV = false;
-    var ok = saveSettings(); fillForm(); renderSettings();
+    var ok = saveSettings(); fillForm('vis'); renderSettings();
     visMsg(ok ? (Core.visionReady(settings) ? '已儲存，可以用拍照翻譯了。' : '已儲存。') : '存不進去，手機瀏覽器可能關掉了儲存功能。', !ok);
   }
   /* 用程式畫一張寫著 Hello 123 的小圖送去讀：順便確認瀏覽器能直接連 Azure Vision（不會被擋） */
@@ -674,7 +752,7 @@
     if (!armedForgetV) { armedForgetV = true; renderSettings(); return; }
     armedForgetV = false;
     settings.visionKey = ''; settings.visionEndpoint = '';
-    saveSettings(); fillForm(); renderSettings(); visMsg('照片翻譯的金鑰已從這支手機移除。');
+    saveSettings(); fillForm('vis'); renderSettings(); visMsg('照片翻譯的金鑰已從這支手機移除。');
   }
   function clearHist() {
     if (!armedClear) { armedClear = true; renderSettings(); return; }
@@ -689,13 +767,15 @@
     Array.prototype.forEach.call(document.querySelectorAll('.nav-btn'), function (b) {
       if (b.dataset.view === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    armedId = null; armedClear = false; armedForget = false; armedPhrase = null; armedForgetV = false;
+    armedId = null; armedClear = false; armedForget = false; armedPhrase = null; armedForgetV = false; armedForgetG = false;
     if (id !== 'viewTranslate') stopMic();
     if (id === 'viewPhrases') { el.phMsg.textContent = ''; renderPhrases(); }
     if (id === 'viewHistory') renderHistory();
     if (id === 'viewSettings') {
       var dirty = el.azKey.value.trim() !== settings.azureKey || Core.cleanSettings({ azureRegion: el.azRegion.value }).azureRegion !== settings.azureRegion;
       setMsg(dirty ? '金鑰或地區改過但還沒存，記得按「儲存」。' : '', dirty);
+      var gd = el.gemKey.value.trim() !== settings.geminiKey;
+      gemMsg(gd ? 'Gemini 金鑰改過但還沒存，記得按「儲存」。' : '', gd);
       var vd = visDirty();
       visMsg(vd ? '照片翻譯的金鑰或端點改過但還沒存，記得按「儲存」。' : '', vd);
       renderSettings();
@@ -707,6 +787,9 @@
   el.src.addEventListener('input', function () { cancelPhoto(); updateCount(); schedule(); });   // 自己動手打字了，還在讀的照片就不要再蓋掉原文
   el.photo.addEventListener('click', pickPhoto);
   el.photoIn.addEventListener('change', onPhoto);
+  $('btnGemSave').addEventListener('click', saveGemini);
+  $('btnGemTest').addEventListener('click', testGemini);
+  el.gemForget.addEventListener('click', forgetGemini);
   $('btnVisSave').addEventListener('click', saveVision);
   $('btnVisTest').addEventListener('click', testVision);
   el.visForget.addEventListener('click', forgetVision);
