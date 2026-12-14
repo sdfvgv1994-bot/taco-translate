@@ -58,12 +58,20 @@
   function newId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
 
   /* ---------- 語言 ---------- */
-  function fillSelect(sel, value) {
+  /* 語言選單分組（常用、歐洲、亞洲…），語言多了比較好找 */
+  function fillLangOptions(sel, skip) {
     sel.textContent = '';
-    Core.LANGS.forEach(function (l) {
-      var o = document.createElement('option');
-      o.value = l.id; o.textContent = l.name; sel.appendChild(o);
+    Core.langGroups(skip).forEach(function (g) {
+      var og = document.createElement('optgroup'); og.label = g.name;
+      g.langs.forEach(function (l) {
+        var o = document.createElement('option');
+        o.value = l.id; o.textContent = l.name; og.appendChild(o);
+      });
+      sel.appendChild(og);
     });
+  }
+  function fillSelect(sel, value) {
+    fillLangOptions(sel);
     sel.value = value;
   }
   function onPairChange(changed) {
@@ -500,11 +508,7 @@
   /* ---------- 常用句 ---------- */
   function savePhrases() { if (!save(K_PH, phrases)) toast('常用句存不進去'); }
   function fillPhTo() {
-    el.phTo.textContent = '';
-    Core.LANGS.forEach(function (l) {
-      if (l.id === 'zh') return;
-      var o = document.createElement('option'); o.value = l.id; o.textContent = l.name; el.phTo.appendChild(o);
-    });
+    fillLangOptions(el.phTo, 'zh');
   }
   function renderPhrases() {
     el.phTo.value = settings.to === 'zh' ? 'en' : settings.to;

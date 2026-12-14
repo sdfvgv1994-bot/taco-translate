@@ -29,8 +29,104 @@
     { id: 'ar', name: '阿拉伯文', azure: 'ar', mm: 'ar', speech: 'ar-SA', gem: 'Arabic' },
     { id: 'ru', name: '俄文', azure: 'ru', mm: 'ru', speech: 'ru-RU', gem: 'Russian' },
     { id: 'it', name: '義大利文', azure: 'it', mm: 'it', speech: 'it-IT', gem: 'Italian' },
-    { id: 'pt', name: '葡萄牙文', azure: 'pt', mm: 'pt', speech: 'pt-BR', gem: 'Portuguese' }
+    { id: 'pt', name: '葡萄牙文', azure: 'pt', mm: 'pt', speech: 'pt-BR', gem: 'Portuguese' },
+    // ---- 更多語言：歐洲 ----
+    { id: 'nl', name: '荷蘭文', azure: 'nl', mm: 'nl', speech: 'nl-NL', gem: 'Dutch', group: 'europe' },
+    { id: 'pl', name: '波蘭文', azure: 'pl', mm: 'pl', speech: 'pl-PL', gem: 'Polish', group: 'europe' },
+    { id: 'uk', name: '烏克蘭文', azure: 'uk', mm: 'uk', speech: 'uk-UA', gem: 'Ukrainian', group: 'europe' },
+    { id: 'sv', name: '瑞典文', azure: 'sv', mm: 'sv', speech: 'sv-SE', gem: 'Swedish', group: 'europe' },
+    { id: 'nb', name: '挪威文', azure: 'nb', mm: 'no', speech: 'nb-NO', gem: 'Norwegian', group: 'europe' },
+    { id: 'da', name: '丹麥文', azure: 'da', mm: 'da', speech: 'da-DK', gem: 'Danish', group: 'europe' },
+    { id: 'fi', name: '芬蘭文', azure: 'fi', mm: 'fi', speech: 'fi-FI', gem: 'Finnish', group: 'europe' },
+    { id: 'el', name: '希臘文', azure: 'el', mm: 'el', speech: 'el-GR', gem: 'Greek', group: 'europe' },
+    { id: 'cs', name: '捷克文', azure: 'cs', mm: 'cs', speech: 'cs-CZ', gem: 'Czech', group: 'europe' },
+    { id: 'sk', name: '斯洛伐克文', azure: 'sk', mm: 'sk', speech: 'sk-SK', gem: 'Slovak', group: 'europe' },
+    { id: 'hu', name: '匈牙利文', azure: 'hu', mm: 'hu', speech: 'hu-HU', gem: 'Hungarian', group: 'europe' },
+    { id: 'ro', name: '羅馬尼亞文', azure: 'ro', mm: 'ro', speech: 'ro-RO', gem: 'Romanian', group: 'europe' },
+    { id: 'bg', name: '保加利亞文', azure: 'bg', mm: 'bg', speech: 'bg-BG', gem: 'Bulgarian', group: 'europe' },
+    { id: 'hr', name: '克羅埃西亞文', azure: 'hr', mm: 'hr', speech: 'hr-HR', gem: 'Croatian', group: 'europe' },
+    { id: 'sr', name: '塞爾維亞文', azure: 'sr-Cyrl', mm: 'sr', speech: 'sr-RS', gem: 'Serbian (Cyrillic)', group: 'europe' },
+    { id: 'bs', name: '波士尼亞文', azure: 'bs', mm: 'bs', speech: 'bs-BA', gem: 'Bosnian', group: 'europe' },
+    { id: 'sl', name: '斯洛維尼亞文', azure: 'sl', mm: 'sl', speech: 'sl-SI', gem: 'Slovenian', group: 'europe' },
+    { id: 'mk', name: '馬其頓文', azure: 'mk', mm: 'mk', speech: 'mk-MK', gem: 'Macedonian', group: 'europe' },
+    { id: 'sq', name: '阿爾巴尼亞文', azure: 'sq', mm: 'sq', speech: 'sq-AL', gem: 'Albanian', group: 'europe' },
+    { id: 'lt', name: '立陶宛文', azure: 'lt', mm: 'lt', speech: 'lt-LT', gem: 'Lithuanian', group: 'europe' },
+    { id: 'lv', name: '拉脫維亞文', azure: 'lv', mm: 'lv', speech: 'lv-LV', gem: 'Latvian', group: 'europe' },
+    { id: 'et', name: '愛沙尼亞文', azure: 'et', mm: 'et', speech: 'et-EE', gem: 'Estonian', group: 'europe' },
+    { id: 'is', name: '冰島文', azure: 'is', mm: 'is', speech: 'is-IS', gem: 'Icelandic', group: 'europe' },
+    { id: 'ga', name: '愛爾蘭文', azure: 'ga', mm: 'ga', speech: 'ga-IE', gem: 'Irish', group: 'europe' },
+    { id: 'cy', name: '威爾斯文', azure: 'cy', mm: 'cy', speech: 'cy-GB', gem: 'Welsh', group: 'europe' },
+    { id: 'mt', name: '馬爾他文', azure: 'mt', mm: 'mt', speech: 'mt-MT', gem: 'Maltese', group: 'europe' },
+    { id: 'ca', name: '加泰隆尼亞文', azure: 'ca', mm: 'ca', speech: 'ca-ES', gem: 'Catalan', group: 'europe' },
+    { id: 'gl', name: '加利西亞文', azure: 'gl', mm: 'gl', speech: 'gl-ES', gem: 'Galician', group: 'europe' },
+    { id: 'eu', name: '巴斯克文', azure: 'eu', mm: 'eu', speech: 'eu-ES', gem: 'Basque', group: 'europe' },
+    // ---- 更多語言：亞洲 ----
+    { id: 'km', name: '高棉文（柬埔寨）', azure: 'km', mm: 'km', speech: 'km-KH', gem: 'Khmer', group: 'asia' },
+    { id: 'lo', name: '寮文', azure: 'lo', mm: 'lo', speech: 'lo-LA', gem: 'Lao', group: 'asia' },
+    { id: 'mn', name: '蒙古文', azure: 'mn-Cyrl', mm: 'mn', speech: 'mn-MN', gem: 'Mongolian (Cyrillic)', group: 'asia' },
+    { id: 'bn', name: '孟加拉文', azure: 'bn', mm: 'bn', speech: 'bn-BD', gem: 'Bengali', group: 'asia' },
+    { id: 'ne', name: '尼泊爾文', azure: 'ne', mm: 'ne', speech: 'ne-NP', gem: 'Nepali', group: 'asia' },
+    { id: 'si', name: '僧伽羅文（斯里蘭卡）', azure: 'si', mm: 'si', speech: 'si-LK', gem: 'Sinhala', group: 'asia' },
+    { id: 'ta', name: '坦米爾文', azure: 'ta', mm: 'ta', speech: 'ta-IN', gem: 'Tamil', group: 'asia' },
+    { id: 'te', name: '泰盧固文', azure: 'te', mm: 'te', speech: 'te-IN', gem: 'Telugu', group: 'asia' },
+    { id: 'ur', name: '烏爾都文', azure: 'ur', mm: 'ur', speech: 'ur-PK', gem: 'Urdu', group: 'asia' },
+    { id: 'pa', name: '旁遮普文', azure: 'pa', mm: 'pa', speech: 'pa-IN', gem: 'Punjabi', group: 'asia' },
+    { id: 'mr', name: '馬拉地文', azure: 'mr', mm: 'mr', speech: 'mr-IN', gem: 'Marathi', group: 'asia' },
+    { id: 'gu', name: '古吉拉特文', azure: 'gu', mm: 'gu', speech: 'gu-IN', gem: 'Gujarati', group: 'asia' },
+    { id: 'kn', name: '康納達文', azure: 'kn', mm: 'kn', speech: 'kn-IN', gem: 'Kannada', group: 'asia' },
+    { id: 'ml', name: '馬拉雅拉姆文', azure: 'ml', mm: 'ml', speech: 'ml-IN', gem: 'Malayalam', group: 'asia' },
+    { id: 'bo', name: '藏文', azure: 'bo', mm: null, speech: 'bo-CN', gem: 'Tibetan', group: 'asia' },
+    { id: 'mww', name: '苗文（白苗）', azure: 'mww', mm: null, speech: 'hmn', gem: 'Hmong Daw', group: 'asia' },
+    // ---- 更多語言：中東、中亞 ----
+    { id: 'tr', name: '土耳其文', azure: 'tr', mm: 'tr', speech: 'tr-TR', gem: 'Turkish', group: 'mideast' },
+    { id: 'fa', name: '波斯文', azure: 'fa', mm: 'fa', speech: 'fa-IR', gem: 'Persian', group: 'mideast' },
+    { id: 'he', name: '希伯來文', azure: 'he', mm: 'he', speech: 'he-IL', gem: 'Hebrew', group: 'mideast' },
+    { id: 'ps', name: '普什圖文', azure: 'ps', mm: 'ps', speech: 'ps-AF', gem: 'Pashto', group: 'mideast' },
+    { id: 'hy', name: '亞美尼亞文', azure: 'hy', mm: 'hy', speech: 'hy-AM', gem: 'Armenian', group: 'mideast' },
+    { id: 'ka', name: '喬治亞文', azure: 'ka', mm: 'ka', speech: 'ka-GE', gem: 'Georgian', group: 'mideast' },
+    { id: 'az', name: '亞塞拜然文', azure: 'az', mm: 'az', speech: 'az-AZ', gem: 'Azerbaijani', group: 'mideast' },
+    { id: 'kk', name: '哈薩克文', azure: 'kk', mm: 'kk', speech: 'kk-KZ', gem: 'Kazakh', group: 'mideast' },
+    { id: 'uz', name: '烏茲別克文', azure: 'uz', mm: 'uz', speech: 'uz-UZ', gem: 'Uzbek', group: 'mideast' },
+    { id: 'ky', name: '吉爾吉斯文', azure: 'ky', mm: 'ky', speech: 'ky-KG', gem: 'Kyrgyz', group: 'mideast' },
+    { id: 'tg', name: '塔吉克文', azure: 'tg', mm: 'tg', speech: 'tg-TJ', gem: 'Tajik', group: 'mideast' },
+    { id: 'tk', name: '土庫曼文', azure: 'tk', mm: null, speech: 'tk-TM', gem: 'Turkmen', group: 'mideast' },
+    { id: 'tt', name: '韃靼文', azure: 'tt', mm: null, speech: 'tt-RU', gem: 'Tatar', group: 'mideast' },
+    { id: 'ug', name: '維吾爾文', azure: 'ug', mm: null, speech: 'ug-CN', gem: 'Uyghur', group: 'mideast' },
+    // ---- 更多語言：非洲 ----
+    { id: 'sw', name: '史瓦希里文', azure: 'sw', mm: 'sw', speech: 'sw-KE', gem: 'Swahili', group: 'africa' },
+    { id: 'am', name: '阿姆哈拉文', azure: 'am', mm: 'am', speech: 'am-ET', gem: 'Amharic', group: 'africa' },
+    { id: 'so', name: '索馬利文', azure: 'so', mm: 'so', speech: 'so-SO', gem: 'Somali', group: 'africa' },
+    { id: 'ha', name: '豪薩文', azure: 'ha', mm: 'ha', speech: 'ha-NG', gem: 'Hausa', group: 'africa' },
+    { id: 'yo', name: '約魯巴文', azure: 'yo', mm: 'yo', speech: 'yo-NG', gem: 'Yoruba', group: 'africa' },
+    { id: 'ig', name: '伊博文', azure: 'ig', mm: 'ig', speech: 'ig-NG', gem: 'Igbo', group: 'africa' },
+    { id: 'zu', name: '祖魯文', azure: 'zu', mm: 'zu', speech: 'zu-ZA', gem: 'Zulu', group: 'africa' },
+    { id: 'xh', name: '科薩文', azure: 'xh', mm: 'xh', speech: 'xh-ZA', gem: 'Xhosa', group: 'africa' },
+    { id: 'af', name: '南非語', azure: 'af', mm: 'af', speech: 'af-ZA', gem: 'Afrikaans', group: 'africa' },
+    { id: 'mg', name: '馬達加斯加文', azure: 'mg', mm: 'mg', speech: 'mg-MG', gem: 'Malagasy', group: 'africa' },
+    // ---- 更多語言：美洲、太平洋 ----
+    { id: 'ht', name: '海地克里奧爾文', azure: 'ht', mm: 'ht', speech: 'ht-HT', gem: 'Haitian Creole', group: 'pacific' },
+    { id: 'mi', name: '毛利文', azure: 'mi', mm: 'mi', speech: 'mi-NZ', gem: 'Maori', group: 'pacific' },
+    { id: 'sm', name: '薩摩亞文', azure: 'sm', mm: null, speech: 'sm-WS', gem: 'Samoan', group: 'pacific' },
+    { id: 'to', name: '東加文', azure: 'to', mm: null, speech: 'to-TO', gem: 'Tongan', group: 'pacific' },
+    { id: 'fj', name: '斐濟文', azure: 'fj', mm: null, speech: 'fj-FJ', gem: 'Fijian', group: 'pacific' }
   ];
+
+  // 選單分組：常用的放最前面（沒寫 group 的都算常用），其餘照地區分
+  var LANG_GROUPS = [
+    { id: 'common', name: '常用' },
+    { id: 'europe', name: '歐洲' },
+    { id: 'asia', name: '亞洲' },
+    { id: 'mideast', name: '中東、中亞' },
+    { id: 'africa', name: '非洲' },
+    { id: 'pacific', name: '美洲、太平洋' }
+  ];
+
+  /* 給選單用：[{ name: '常用', langs: [...] }, ...]；skip 是不要放進去的語言代號 */
+  function langGroups(skip) {
+    return LANG_GROUPS.map(function (g) {
+      return { id: g.id, name: g.name, langs: LANGS.filter(function (l) { return (l.group || 'common') === g.id && l.id !== skip; }) };
+    }).filter(function (g) { return g.langs.length > 0; });
+  }
 
   function langBy(id) {
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].id === id) return LANGS[i];
@@ -458,8 +554,10 @@
     code = String(code || '').toLowerCase();
     if (code === 'pt-pt' || code === 'pt-br') code = 'pt';
     if (code === 'tl') code = 'fil';
+    if (code === 'no' || code === 'nn') code = 'nb';
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].azure.toLowerCase() === code) return LANGS[i];
-    return null;
+    var base = code.split('-')[0];                      // sr-Latn、mn-Mong 這種寫法：認主語言
+    return base && base !== code ? langBy(base) : null;
   }
 
   function buildDetectRequest(text, settings) {
@@ -595,7 +693,7 @@
   }
 
   var Core = {
-    MAX_LEN: MAX_LEN, MM_MAX_BYTES: MM_MAX_BYTES, HISTORY_MAX: HISTORY_MAX, LANGS: LANGS,
+    MAX_LEN: MAX_LEN, MM_MAX_BYTES: MM_MAX_BYTES, HISTORY_MAX: HISTORY_MAX, LANGS: LANGS, LANG_GROUPS: LANG_GROUPS, langGroups: langGroups,
     langBy: langBy, otherProvider: otherProvider, DEFAULT_PHRASES: DEFAULT_PHRASES, PHRASES_MAX: PHRASES_MAX,
     cleanPhrases: cleanPhrases, addPhrase: addPhrase, removePhrase: removePhrase, normalizeText: normalizeText, countChars: countChars, byteLength: byteLength, hasBopomofo: hasBopomofo, keyProblem: keyProblem,
     cleanSettings: cleanSettings, pickProvider: pickProvider, providerName: providerName,
