@@ -459,7 +459,7 @@ test('sw.js：每次都先問網站有沒有新版（不然更新後 10 分鐘�
   const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/sw.js'), 'utf8');
   assert.match(sw, /cache:\s*'no-cache'/);
   assert.match(sw, /FILES\.map\(fresh\)/);           // 安裝時存的檔案也要是最新的
-  assert.doesNotMatch(sw, /taco-translate-v[12]'/);      // 換新的快取名稱，舊的存檔會被清掉
+  assert.doesNotMatch(sw, /taco-translate-v[123]'/);      // 換新的快取名稱，舊的存檔會被清掉
 });
 
 /* ---------- Gemini（2026-12：Azure 免費帳戶停用後改接） ---------- */
@@ -627,4 +627,20 @@ test('Azure 停用時的錯誤訊息會提到改用 Gemini', () => {
   assert.throws(() => Core.parseResponse('azure', 403, { error: { code: 403001 } }), /Gemini/);
   assert.throws(() => Core.parseVisionResponse(401, null), /Gemini/);
   assert.throws(() => Core.parseVisionResponse(403, null), /Gemini/);
+});
+
+test('index.html：相機鈕直接開後鏡頭、另有相簿鈕（小米等新版 Android 沒加 capture 會直接跳相簿）', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/index.html'), 'utf8');
+  assert.match(html, /<input id="photoCam" type="file" accept="image\/\*" capture="environment" hidden>/);
+  assert.match(html, /<input id="photoIn" type="file" accept="image\/\*" hidden>/);
+  assert.match(html, /id="btnAlbum"/);
+  assert.match(html, /id="btnPhoto"/);
+});
+
+test('app.js：相機和相簿兩個 input 都有接到讀照片的流程', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/app.js'), 'utf8');
+  assert.match(app, /el\.photoCam\.addEventListener\('change', onPhoto\)/);
+  assert.match(app, /el\.photoIn\.addEventListener\('change', onPhoto\)/);
+  assert.match(app, /pickPhoto\(true\)/);
+  assert.match(app, /pickPhoto\(false\)/);
 });

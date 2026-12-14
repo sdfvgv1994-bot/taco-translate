@@ -36,7 +36,7 @@
     check: $('btnCheck'), cmpBox: $('cmpBox'), cmpBody: $('cmpBody'), selProvider: $('selProvider'),
     phTo: $('phTo'), phIn: $('phIn'), phMsg: $('phMsg'), phList: $('phList'),
     histInfo: $('histInfo'), clearHist: $('btnClearHist'), forget: $('btnForget'), speechInfo: $('speechInfo'),
-    photo: $('btnPhoto'), photoIn: $('photoIn'),
+    photo: $('btnPhoto'), photoIn: $('photoIn'), album: $('btnAlbum'), photoCam: $('photoCam'),
     visKey: $('visKey'), visEndpoint: $('visEndpoint'), visMsg: $('visMsg'), visionNow: $('visionNow'), visForget: $('btnVisForget'),
     gemKey: $('gemKey'), gemMsg: $('gemMsg'), gemForget: $('btnGemForget')
   };
@@ -433,24 +433,28 @@
     });
   }
   function setPhotoBusy(on) {
-    if (on) el.photo.setAttribute('aria-busy', 'true'); else el.photo.removeAttribute('aria-busy');
+    [el.photo, el.album].forEach(function (b) {
+      if (on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+    });
   }
   function cancelPhoto() {
     photoSeq++;
     if (photoAbort) { try { photoAbort.abort(); } catch (e) {} photoAbort = null; }
     setPhotoBusy(false);
   }
-  function pickPhoto() {
+  /* fromCamera：true 開相機（photoCam 有 capture，直接開後鏡頭）；false 開相簿 */
+  function pickPhoto(fromCamera) {
     if (!Core.photoEngine(settings)) {
       toast('先到「設定」填 Gemini 金鑰，就能拍照翻譯');
       showView('viewSettings'); el.gemKey.focus(); return;
     }
     stopMic();
-    el.photoIn.click();          // 手機會問要用相機拍，還是從相簿選
+    (fromCamera ? el.photoCam : el.photoIn).click();
   }
-  function onPhoto() {
-    var file = el.photoIn.files && el.photoIn.files[0];
-    el.photoIn.value = '';                                        // 清掉，同一張照片才能再選一次
+  function onPhoto(ev) {
+    var input = ev && ev.target && ev.target.files ? ev.target : el.photoIn;
+    var file = input.files && input.files[0];
+    input.value = '';                                             // 清掉，同一張照片才能再選一次
     if (!file) return;
     if (navigator.onLine === false) { setStatus('現在沒有網路，拍照翻譯要連上網路才能用。', true); return; }
     cancelPhoto();
@@ -785,8 +789,10 @@
   /* ---------- 開機 ---------- */
   fillSelect(el.from, settings.from); fillSelect(el.to, settings.to); fillPhTo();
   el.src.addEventListener('input', function () { cancelPhoto(); updateCount(); schedule(); });   // 自己動手打字了，還在讀的照片就不要再蓋掉原文
-  el.photo.addEventListener('click', pickPhoto);
+  el.photo.addEventListener('click', function () { pickPhoto(true); });
+  el.album.addEventListener('click', function () { pickPhoto(false); });
   el.photoIn.addEventListener('change', onPhoto);
+  el.photoCam.addEventListener('change', onPhoto);
   $('btnGemSave').addEventListener('click', saveGemini);
   $('btnGemTest').addEventListener('click', testGemini);
   el.gemForget.addEventListener('click', forgetGemini);
