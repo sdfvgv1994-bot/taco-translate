@@ -61,12 +61,12 @@
     { id: 'gl', name: '加利西亞文', azure: 'gl', mm: 'gl', speech: 'gl-ES', gem: 'Galician', group: 'europe' },
     { id: 'eu', name: '巴斯克文', azure: 'eu', mm: 'eu', speech: 'eu-ES', gem: 'Basque', group: 'europe' },
     // ---- 更多語言：亞洲 ----
-    { id: 'km', name: '高棉文（柬埔寨）', azure: 'km', mm: 'km', speech: 'km-KH', gem: 'Khmer', group: 'asia' },
+    { id: 'km', name: '高棉文', azure: 'km', mm: 'km', speech: 'km-KH', gem: 'Khmer', group: 'asia' },
     { id: 'lo', name: '寮文', azure: 'lo', mm: 'lo', speech: 'lo-LA', gem: 'Lao', group: 'asia' },
     { id: 'mn', name: '蒙古文', azure: 'mn-Cyrl', mm: 'mn', speech: 'mn-MN', gem: 'Mongolian (Cyrillic)', group: 'asia' },
     { id: 'bn', name: '孟加拉文', azure: 'bn', mm: 'bn', speech: 'bn-BD', gem: 'Bengali', group: 'asia' },
     { id: 'ne', name: '尼泊爾文', azure: 'ne', mm: 'ne', speech: 'ne-NP', gem: 'Nepali', group: 'asia' },
-    { id: 'si', name: '僧伽羅文（斯里蘭卡）', azure: 'si', mm: 'si', speech: 'si-LK', gem: 'Sinhala', group: 'asia' },
+    { id: 'si', name: '僧伽羅文', azure: 'si', mm: 'si', speech: 'si-LK', gem: 'Sinhala', group: 'asia' },
     { id: 'ta', name: '坦米爾文', azure: 'ta', mm: 'ta', speech: 'ta-IN', gem: 'Tamil', group: 'asia' },
     { id: 'te', name: '泰盧固文', azure: 'te', mm: 'te', speech: 'te-IN', gem: 'Telugu', group: 'asia' },
     { id: 'ur', name: '烏爾都文', azure: 'ur', mm: 'ur', speech: 'ur-PK', gem: 'Urdu', group: 'asia' },
@@ -76,7 +76,7 @@
     { id: 'kn', name: '康納達文', azure: 'kn', mm: 'kn', speech: 'kn-IN', gem: 'Kannada', group: 'asia' },
     { id: 'ml', name: '馬拉雅拉姆文', azure: 'ml', mm: 'ml', speech: 'ml-IN', gem: 'Malayalam', group: 'asia' },
     { id: 'bo', name: '藏文', azure: 'bo', mm: null, speech: 'bo-CN', gem: 'Tibetan', group: 'asia' },
-    { id: 'mww', name: '苗文（白苗）', azure: 'mww', mm: null, speech: 'hmn', gem: 'Hmong Daw', group: 'asia' },
+    { id: 'mww', name: '苗文（白苗）', azure: 'mww', mm: null, speech: 'mww', gem: 'Hmong Daw', group: 'asia' },
     // ---- 更多語言：中東、中亞 ----
     { id: 'tr', name: '土耳其文', azure: 'tr', mm: 'tr', speech: 'tr-TR', gem: 'Turkish', group: 'mideast' },
     { id: 'fa', name: '波斯文', azure: 'fa', mm: 'fa', speech: 'fa-IR', gem: 'Persian', group: 'mideast' },
@@ -88,7 +88,6 @@
     { id: 'kk', name: '哈薩克文', azure: 'kk', mm: 'kk', speech: 'kk-KZ', gem: 'Kazakh', group: 'mideast' },
     { id: 'uz', name: '烏茲別克文', azure: 'uz', mm: 'uz', speech: 'uz-UZ', gem: 'Uzbek', group: 'mideast' },
     { id: 'ky', name: '吉爾吉斯文', azure: 'ky', mm: 'ky', speech: 'ky-KG', gem: 'Kyrgyz', group: 'mideast' },
-    { id: 'tg', name: '塔吉克文', azure: 'tg', mm: 'tg', speech: 'tg-TJ', gem: 'Tajik', group: 'mideast' },
     { id: 'tk', name: '土庫曼文', azure: 'tk', mm: null, speech: 'tk-TM', gem: 'Turkmen', group: 'mideast' },
     { id: 'tt', name: '韃靼文', azure: 'tt', mm: null, speech: 'tt-RU', gem: 'Tatar', group: 'mideast' },
     { id: 'ug', name: '維吾爾文', azure: 'ug', mm: null, speech: 'ug-CN', gem: 'Uyghur', group: 'mideast' },
@@ -398,6 +397,54 @@
   }
 
   /* 把 Gemini 回的錯誤變成看得懂的中文；what 是「翻譯」或「照片辨識」 */
+  /* Gemini 回 429 時，看是哪一種上限：
+     - 'minute'：每分鐘（或每分鐘字數）上限，等一下就好
+     - 'day'：每天上限，要等太平洋時間半夜（台灣下午 4 點，美國夏令時間是下午 3 點）重算
+     - ''：看不出來
+     Google 會在 details 放 QuotaFailure（quotaId 像 GenerateRequestsPerDayPerProjectPerModel-FreeTier）和 RetryInfo（retryDelay 像 "34s"） */
+  function geminiQuota(json) {
+    var err = json && json.error, kind = '', retrySec = 0;
+    var details = err && Array.isArray(err.details) ? err.details : [];
+    details.forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      (Array.isArray(d.violations) ? d.violations : []).forEach(function (v) {
+        var id = String((v && (v.quotaId || v.quotaMetric)) || '');
+        if (/per\s*day|perday|daily/i.test(id)) kind = 'day';
+        else if (!kind && /per\s*minute|perminute/i.test(id)) kind = 'minute';
+      });
+      var m = /^(\d+(?:\.\d+)?)s$/.exec(String(d.retryDelay || ''));
+      if (m) retrySec = Math.ceil(Number(m[1]));
+    });
+    if (!kind) {
+      var msg = String((err && err.message) || '');
+      if (/per\s*day|daily/i.test(msg)) kind = 'day';
+      else if (/per\s*minute/i.test(msg)) kind = 'minute';
+    }
+    if (!kind && retrySec > 0 && retrySec <= 120) kind = 'minute';   // 只說等幾十秒：當作每分鐘上限
+    return { kind: kind, retrySec: retrySec };
+  }
+
+  /* 額度重算是太平洋時間半夜：冬天台灣下午 4 點、美國夏令時間下午 3 點 */
+  function quotaResetHourTW(now) {
+    try {
+      var name = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'short' })
+        .formatToParts(now || new Date()).filter(function (p) { return p.type === 'timeZoneName'; })[0];
+      if (name && /PDT/.test(name.value)) return 15;
+    } catch (e) { /* 瀏覽器不支援就用冬天的時間 */ }
+    return 16;
+  }
+
+  function quotaMessage(kind, retrySec, now) {
+    if (kind === 'minute') {
+      var wait = retrySec > 0 && retrySec <= 120 ? '大約 ' + retrySec + ' 秒' : '一分鐘';
+      return 'Gemini 每分鐘的免費次數用完了，等' + wait + '再試就好（不會扣錢）。';
+    }
+    if (kind === 'day') {
+      return 'Gemini 今天的免費次數用完了（不會扣錢），台灣時間下午 ' + (quotaResetHourTW(now) - 12) + ' 點會重算額度。在那之前可以到「設定」把翻譯服務改成 MyMemory。';
+    }
+    return 'Gemini 的免費次數暫時用完了（不會扣錢）。可能是每分鐘的上限，等一分鐘再試；如果一直這樣，就是今天的額度用完了，台灣時間下午 ' + (quotaResetHourTW(now) - 12) + ' 點會重算。';
+  }
+
   function geminiError(status, json, what) {
     var err = json && json.error;
     var st = err && err.status ? String(err.status) : '';
@@ -413,7 +460,10 @@
       return new Error('Gemini 不讓這把金鑰用（可能金鑰被停用或外流）。請到 Google AI Studio 換一把新的。');
     }
     if (status === 429 || st === 'RESOURCE_EXHAUSTED') {
-      return new Error('Gemini 免費次數暫時用完了（每分鐘、每天都有上限），等一下再試，或到「設定」改用 MyMemory。');
+      var q = geminiQuota(json);
+      var e = new Error(quotaMessage(q.kind, q.retrySec));
+      e.quota = q.kind || 'unknown';
+      return e;
     }
     if (status === 400 && what === '照片辨識' && st === 'INVALID_ARGUMENT') {
       return new Error('這張照片的格式不支援，或檔案太大，換一張試試。');
@@ -555,9 +605,12 @@
     if (code === 'pt-pt' || code === 'pt-br') code = 'pt';
     if (code === 'tl') code = 'fil';
     if (code === 'no' || code === 'nn') code = 'nb';
+    if (code === 'iw') code = 'he';                     // Google 的舊代碼
+    if (code === 'in') code = 'id';
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].azure.toLowerCase() === code) return LANGS[i];
-    var base = code.split('-')[0];                      // sr-Latn、mn-Mong 這種寫法：認主語言
-    return base && base !== code ? langBy(base) : null;
+    // zh-TW、tr-TR 這種「語言-地區」寫法：認主語言。sr-Latn、mn-Mong 這種「換一種文字」的不合併，免得拉丁字被當西里爾字翻
+    var m = /^([a-z]{2,3})[-_]([a-z]{2}|\d{3})$/.exec(code);
+    return m ? langBy(m[1]) : null;
   }
 
   function buildDetectRequest(text, settings) {
@@ -579,7 +632,7 @@
    * 照片要從什麼翻成什麼。拍照多半是「看不懂的字 → 中文」：
    * - 照片是外文：外文 → 中文（繁體）
    * - 照片是繁體中文：中文 → 目前用的另一邊語言（兩邊都是中文就英文）
-   * - 認不出來或不在 20 種裡面：照原本選的不動，known: false
+   * - 認不出來或不在語言表裡面：照原本選的不動，known: false
    */
   function photoPair(detected, from, to) {
     var l = langByAzure(detected) || langBy(detected);
@@ -694,6 +747,7 @@
 
   var Core = {
     MAX_LEN: MAX_LEN, MM_MAX_BYTES: MM_MAX_BYTES, HISTORY_MAX: HISTORY_MAX, LANGS: LANGS, LANG_GROUPS: LANG_GROUPS, langGroups: langGroups,
+    geminiQuota: geminiQuota, quotaMessage: quotaMessage, quotaResetHourTW: quotaResetHourTW,
     langBy: langBy, otherProvider: otherProvider, DEFAULT_PHRASES: DEFAULT_PHRASES, PHRASES_MAX: PHRASES_MAX,
     cleanPhrases: cleanPhrases, addPhrase: addPhrase, removePhrase: removePhrase, normalizeText: normalizeText, countChars: countChars, byteLength: byteLength, hasBopomofo: hasBopomofo, keyProblem: keyProblem,
     cleanSettings: cleanSettings, pickProvider: pickProvider, providerName: providerName,

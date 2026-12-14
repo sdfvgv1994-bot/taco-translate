@@ -430,7 +430,6 @@ test('照片語言：Azure 代碼對回 App 的語言', () => {
   assert.equal(Core.langByAzure('tl').id, 'fil');
   assert.equal(Core.langByAzure('xx'), null);      // 不在語言表裡面
   assert.equal(Core.langByAzure('sw').id, 'sw');
-  assert.equal(Core.langByAzure('sr-Latn').id, 'sr');
   assert.equal(Core.langByAzure('no').id, 'nb');
   assert.equal(Core.langByAzure(''), null);
 });
@@ -680,6 +679,75 @@ test('拍照認語言：新語言的代碼認得到', () => {
   assert.equal(L('pl'), 'pl');
   assert.equal(L('tr-TR'), 'tr');
   assert.equal(L('sr-Cyrl'), 'sr');
+  assert.equal(L('iw'), 'he');
   assert.equal(L('mn'), 'mn');
   assert.equal(L('xx'), '');
+});
+
+const quota429 = (details, message) => ({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: message || 'You exceeded your current quota.', details } });
+
+test('Gemini 額度用完：分得出每分鐘、每天，分不出來給通用說法', () => {
+  const minute = quota429([
+    { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaMetric: 'generativelanguage.googleapis.com/generate_content_free_tier_requests', quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] },
+    { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '34s' }
+  ]);
+  assert.deepEqual(Core.geminiQuota(minute), { kind: 'minute', retrySec: 34 });
+  const day = quota429([
+    { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [
+      { quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' },
+      { quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] },
+    { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '20s' }
+  ]);
+  assert.equal(Core.geminiQuota(day).kind, 'day');                 // 兩種都有：以每天為準
+  assert.equal(Core.geminiQuota(quota429([{ retryDelay: '50.2s' }])).kind, 'minute');   // 只說等幾十秒
+  assert.equal(Core.geminiQuota(quota429(undefined, 'Quota exceeded for requests per day')).kind, 'day');
+  assert.equal(Core.geminiQuota(quota429()).kind, '');
+  assert.equal(Core.geminiQuota(null).kind, '');
+  assert.equal(Core.geminiQuota({ error: { details: [null, 'x', { violations: [null] }] } }).kind, '');
+
+  const err = (json) => { try { Core.parseResponse('gemini', 429, json); } catch (e) { return e; } return null; };
+  const em = err(minute);
+  assert.equal(em.quota, 'minute');
+  assert.match(em.message, /每分鐘/); assert.match(em.message, /34 秒/); assert.match(em.message, /不會扣錢/);
+  const ed = err(day);
+  assert.equal(ed.quota, 'day');
+  assert.match(ed.message, /今天/); assert.match(ed.message, /下午 [34] 點/); assert.match(ed.message, /MyMemory/);
+  const eu = err(quota429());
+  assert.equal(eu.quota, 'unknown');
+  assert.match(eu.message, /等一分鐘/); assert.match(eu.message, /下午 [34] 點/);
+  // 拍照也一樣
+  let ep; try { Core.parseGeminiPhotoResponse(429, minute); } catch (e) { ep = e; }
+  assert.equal(ep.quota, 'minute');
+  // 其他錯誤不會被當成額度用完
+  let e5; try { Core.parseResponse('gemini', 500, { error: { status: 'INTERNAL' } }); } catch (e) { e5 = e; }
+  assert.equal(e5.quota, undefined);
+});
+
+test('額度重算時間：冬天台灣下午 4 點、美國夏令時間下午 3 點；等太久不寫秒數', () => {
+  assert.equal(Core.quotaResetHourTW(new Date('2026-12-14T03:00:00Z')), 16);
+  assert.equal(Core.quotaResetHourTW(new Date('2026-07-01T03:00:00Z')), 15);
+  assert.match(Core.quotaMessage('day', 0, new Date('2026-07-01T03:00:00Z')), /下午 3 點/);
+  assert.match(Core.quotaMessage('minute', 0), /等一分鐘/);
+  assert.match(Core.quotaMessage('minute', 600), /等一分鐘/);
+});
+
+test('額度提示框：index.html 有提示框和「知道了」，app.js 打字和拍照失敗都會跳', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
+  assert.match(html, /id="quotaBox"[^>]*hidden/);
+  for (const id of ['quotaMsg', 'btnQuotaOk']) assert.match(html, new RegExp('id="' + id + '"'));
+  const app = fs.readFileSync(path.join(__dirname, '../web/app.js'), 'utf8');
+  assert.equal((app.match(/showQuota\(e\);/g) || []).length, 2);
+  assert.match(app, /quotaOk\.addEventListener\('click'/);
+});
+
+test('小修修正：塔吉克文拿掉（Azure 不支援）、換文字寫法不合併、Google 舊代碼認得', () => {
+  assert.equal(Core.langBy('tg'), null);
+  assert.equal(Core.langByAzure('sr-Latn'), null);
+  assert.equal(Core.langByAzure('mn-Mong'), null);
+  assert.equal(Core.langByAzure('sr-Cyrl').id, 'sr');
+  assert.equal(Core.langByAzure('tr-TR').id, 'tr');
+  assert.equal(Core.langByAzure('zh-TW').id, 'zh');
+  assert.equal(Core.langByAzure('iw').id, 'he');
+  assert.equal(Core.langByAzure('in').id, 'id');
 });

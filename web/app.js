@@ -38,7 +38,8 @@
     histInfo: $('histInfo'), clearHist: $('btnClearHist'), forget: $('btnForget'), speechInfo: $('speechInfo'),
     photo: $('btnPhoto'), photoIn: $('photoIn'), album: $('btnAlbum'), photoCam: $('photoCam'),
     visKey: $('visKey'), visEndpoint: $('visEndpoint'), visMsg: $('visMsg'), visionNow: $('visionNow'), visForget: $('btnVisForget'),
-    gemKey: $('gemKey'), gemMsg: $('gemMsg'), gemForget: $('btnGemForget')
+    gemKey: $('gemKey'), gemMsg: $('gemMsg'), gemForget: $('btnGemForget'),
+    quotaBox: $('quotaBox'), quotaMsg: $('quotaMsg'), quotaOk: $('btnQuotaOk')
   };
 
   /* ---------- 小工具 ---------- */
@@ -46,6 +47,13 @@
     el.toast.textContent = msg; el.toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.toast.hidden = true; }, 2600);
+  }
+  /* Gemini 額度用完：跳出提示框，按「知道了」才關（同一個提示開著時只更新文字，不會一直跳） */
+  function showQuota(e) {
+    if (!e || !e.quota) return false;
+    el.quotaMsg.textContent = e.message;
+    el.quotaBox.hidden = false;
+    return true;
   }
   function setStatus(msg, isErr) {
     el.status.textContent = msg || '';
@@ -152,6 +160,7 @@
     }).catch(function (e) {
       if (my !== seq || (e && e.name === 'AbortError')) return;
       var msg = e && e.name === 'TypeError' ? '連不上翻譯服務，檢查一下網路再試。' : (e && e.message) || '翻譯失敗，再試一次。';
+      showQuota(e);
       if (saved) { done(saved.dst); setStatus(msg + '（先顯示之前翻過的結果）', true); }
       else { showResult(null); setStatus(msg, true); }
     });
@@ -499,6 +508,7 @@
       });
     }).catch(function (e) {
       if (my !== photoSeq || (e && e.name === 'AbortError')) return;
+      showQuota(e);
       setStatus(e && e.name === 'TypeError' ? '連不上照片辨識，檢查一下網路再試。' : (e && e.message) || '照片翻譯失敗，再試一次。', true);
     }).then(function () {
       if (my === photoSeq) { setPhotoBusy(false); photoAbort = null; }
@@ -795,6 +805,7 @@
   el.src.addEventListener('input', function () { cancelPhoto(); updateCount(); schedule(); });   // 自己動手打字了，還在讀的照片就不要再蓋掉原文
   el.photo.addEventListener('click', function () { pickPhoto(true); });
   el.album.addEventListener('click', function () { pickPhoto(false); });
+  el.quotaOk.addEventListener('click', function () { el.quotaBox.hidden = true; });
   el.photoIn.addEventListener('change', onPhoto);
   el.photoCam.addEventListener('change', onPhoto);
   $('btnGemSave').addEventListener('click', saveGemini);
