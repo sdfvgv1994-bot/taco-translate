@@ -116,6 +116,22 @@
     translateNow();
   }
 
+  /* 積木（即時模式）換語言用：只換設定和翻譯頁的選單，不馬上重翻；回到翻譯頁時，原文還在就照新方向翻一次 */
+  var stalePair = false;
+  function setPair(f, t, changed) {
+    if (!Core.langBy(f) || !Core.langBy(t)) return;
+    if (f === t) {
+      if (changed === 'from') t = settings.from === f ? settings.to : settings.from;
+      else f = settings.to === t ? settings.from : settings.to;
+    }
+    if (f === settings.from && t === settings.to) return;
+    settings.from = f; settings.to = t; saveSettings();
+    el.from.value = f; el.to.value = t;
+    draftId = null; stopMic();
+    if (el.src.value) stalePair = true;
+  }
+  function swapPair() { setPair(settings.to, settings.from); }
+
   /* ---------- 翻譯 ---------- */
   function updateCount() {
     el.count.textContent = Core.countChars(el.src.value) + ' 字';
@@ -244,7 +260,9 @@
   function copy() {
     if (!current) return;
     draftId = null;
-    var text = current.dst;
+    copyText(current.dst);
+  }
+  function copyText(text) {
     function fallback() {
       var ta = document.createElement('textarea');
       ta.value = text; ta.setAttribute('readonly', ''); ta.className = 'sr';
@@ -796,12 +814,14 @@
 
   /* ---------- 切換畫面 ---------- */
   function showView(id) {
-    ['viewTranslate', 'viewPhrases', 'viewHistory', 'viewSettings'].forEach(function (v) { $(v).hidden = v !== id; });
+    ['viewTranslate', 'viewLive', 'viewPhrases', 'viewHistory', 'viewSettings'].forEach(function (v) { $(v).hidden = v !== id; });
     Array.prototype.forEach.call(document.querySelectorAll('.nav-btn'), function (b) {
       if (b.dataset.view === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     armedId = null; armedClear = false; armedForget = false; armedPhrase = null; armedForgetV = false; armedForgetG = false;
     if (id !== 'viewTranslate') stopMic();
+    if (id === 'viewTranslate' && stalePair) { stalePair = false; translateNow(); }
+    bus.emit('view:change', { id: id });
     if (id === 'viewPhrases') { el.phMsg.textContent = ''; renderPhrases(); }
     if (id === 'viewHistory') renderHistory();
     if (id === 'viewSettings') {
@@ -813,6 +833,42 @@
       visMsg(vd ? '照片翻譯的金鑰或端點改過但還沒存，記得按「儲存」。' : '', vd);
       renderSettings();
     }
+  }
+
+  /* ---------- 積木：bus 讓積木之間傳話，bridge 是積木能用的 app 功能 ---------- */
+  var bus = (function () {
+    var hs = {};
+    return {
+      on: function (name, fn) {
+        (hs[name] = hs[name] || []).push(fn);
+        return function () { hs[name] = (hs[name] || []).filter(function (f) { return f !== fn; }); };
+      },
+      emit: function (name, data) {
+        (hs[name] || []).slice().forEach(function (fn) { try { fn(data); } catch (e) {} });   // 一塊出錯不拖累別塊
+      }
+    };
+  })();
+  var bridge = {
+    maxLen: Core.MAX_LEN,
+    getPair: function () { return { from: settings.from, to: settings.to }; },
+    setPair: setPair, swapPair: swapPair,
+    fillLangs: function (sel) { fillLangOptions(sel); },
+    langName: function (id) { var l = Core.langBy(id); return l ? l.name : id; },
+    speechLang: function (id) { var l = Core.langBy(id); return l ? l.speech : 'zh-TW'; },
+    provider: function () { return Core.pickProvider(settings); },
+    providerName: function (p) { return Core.providerName(p); },
+    translate: function (text, from, to, signal) { return translateVia(Core.pickProvider(settings), text, from, to, signal); },
+    showQuota: showQuota, toast: toast, copyText: copyText, stopMic: stopMic,
+    load: load, save: save
+  };
+  var blockCleanups = {};
+  function mountBlocks() {
+    (window.TacoBlocks || []).forEach(function (b) {
+      var slot = b && $(b.slotId);
+      if (!slot) return;
+      try { blockCleanups[b.id] = b.mount({ slot: slot, bus: bus, bridge: bridge }) || function () {}; }
+      catch (e) { slot.textContent = (b.name || '這個功能') + '載入失敗，其他功能照常可以用。'; }
+    });
   }
 
   /* ---------- 開機 ---------- */
@@ -846,7 +902,7 @@
     if (overlay && !(ev.state && ev.state.ov)) closeOverlay(true);
   });
   el.selProvider.addEventListener('change', function () {
-    settings.provider = el.selProvider.value; saveSettings(); renderSettings();
+    settings.provider = el.selProvider.value; saveSettings(); renderSettings(); bus.emit('settings:change', {});
     if (el.src.value) translateNow();
   });
   el.phList.addEventListener('click', onPhraseClick);
@@ -870,6 +926,7 @@
   });
   window.addEventListener('online', function () { if (el.src.value && !current) translateNow(); });
   updateCount(); showResult(null); fillForm(); renderSettings();
+  mountBlocks();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(function () {});   // 讓沒網路時也打得開
   }

@@ -87,6 +87,11 @@
       </div>
     </section>
 
+    <!-- 即時：即時模式積木自己畫這一塊（live-block.js） -->
+    <section id="viewLive" class="view view-live" hidden>
+      <div id="slot-live" class="live-slot"></div>
+    </section>
+
     <!-- 常用句 -->
     <section id="viewPhrases" class="view view-page" hidden>
       <header class="top"><h1>常用句</h1></header>
@@ -202,6 +207,10 @@
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14"/><path d="M12 6v13"/><path d="M9 19h6"/></svg>
       <span>翻譯</span>
     </button>
+    <button type="button" class="nav-btn" data-view="viewLive">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/><path d="M20 10v4"/></svg>
+      <span>即時</span>
+    </button>
     <button type="button" class="nav-btn" data-view="viewPhrases">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-5 4V5z"/></svg>
       <span>常用句</span>
@@ -238,6 +247,8 @@
   </div>
 </div>
 <script src="core.js"></script>
+<script src="live-core.js"></script>
+<script src="live-block.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -511,6 +511,7 @@
       var q = geminiQuota(json);
       var e = new Error(quotaMessage(q.kind, q.retrySec));
       e.quota = q.kind || 'unknown';
+      e.retrySec = q.retrySec || 0;        // 即時模式用：每分鐘上限時，等幾秒再接著翻
       e.detail = geminiDetail(json);
       return e;
     }
