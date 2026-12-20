@@ -6,35 +6,36 @@
   var L = root.LiveCore;
   var K_PREFS = 'taco-translate:v1:live';
 
-  var TEMPLATE =
-    '<header class="top"><h1>即時</h1><span class="tag" data-r="tag"></span></header>' +
-    '<div class="live-pair">' +
-      '<select class="pill" data-r="from" aria-label="我講的語言"></select>' +
-      '<button type="button" class="round swap" data-r="swap" aria-label="兩邊語言對調">' +
-        '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16"/><path d="M16 4l4 4-4 4"/><path d="M20 16H4"/><path d="M8 12l-4 4 4 4"/></svg>' +
-      '</button>' +
-      '<select class="pill" data-r="to" aria-label="翻成的語言"></select>' +
-    '</div>' +
-    '<div class="live-list" data-r="list"></div>' +
-    '<p class="live-heard" data-r="heard" hidden></p>' +
-    '<p class="status" data-r="status" role="status"></p>' +
-    '<div class="live-mics">' +
-      '<button type="button" class="live-mic" data-r="micA" aria-pressed="false">' +
-        '<span class="mic"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="live-mic-name" data-r="nameA"></span>' +
-      '</button>' +
-      '<button type="button" class="live-mic other" data-r="micB" aria-pressed="false">' +
-        '<span class="mic"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="live-mic-name" data-r="nameB"></span>' +
-      '</button>' +
-    '</div>' +
-    '<div class="live-tools">' +
-      '<label class="live-opt"><input type="checkbox" data-r="speak"> 自動念譯文</label>' +
-      '<button type="button" class="act" data-r="copy" disabled>複製全部</button>' +
-      '<button type="button" class="act" data-r="clear" disabled>清除</button>' +
+  /* 上下分割：手機平放在兩人中間。上半部整塊轉 180 度給對方看，下半部給自己。
+   * 兩半的結構一樣：上面是句子，下面是語言選單和麥克風（上半部轉過來後，它的麥克風就在螢幕最上面、靠近對方）。 */
+  function half(k, cls, label) {
+    return '<div class="live-half ' + cls + '" data-r="half' + k + '">' +
+      '<div class="live-list" data-r="list' + k + '"></div>' +
+      '<p class="live-heard" data-r="heard' + k + '" hidden></p>' +
+      (k === 'A' ? '<p class="status" data-r="status" role="status"></p>' : '') +
+      '<div class="live-foot">' +
+        '<select class="pill live-lang" data-r="' + (k === 'A' ? 'from' : 'to') + '" aria-label="' + label + '"></select>' +
+        '<button type="button" class="live-mic" data-r="mic' + k + '" aria-pressed="false">' + '<span class="mic"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span>' + '</button>' +
+      '</div>' +
     '</div>';
+  }
+  var TEMPLATE =
+    half('B', 'other', '對方講的語言') +
+    '<div class="live-mid">' +
+      '<label class="live-opt"><input type="checkbox" data-r="speak"> 自動念</label>' +
+      '<button type="button" class="round swap" data-r="swap" aria-label="上下兩邊的語言對調">' +
+        '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v16"/><path d="M4 8l4-4 4 4"/><path d="M16 20V4"/><path d="M12 16l4 4 4-4"/></svg>' +
+      '</button>' +
+      '<div class="live-mid-r">' +
+        '<button type="button" class="act" data-r="copy" disabled>複製</button>' +
+        '<button type="button" class="act" data-r="clear" disabled>清除</button>' +
+      '</div>' +
+    '</div>' +
+    half('A', 'me', '我講的語言');
 
   var liveBlock = {
-    id: 'live', name: '即時模式', icon: '🎙️', version: '1.1.0',
-    description: '雙向麥克風：左邊我講、右邊對方講，講完一句停一下，譯文自動跑出來', slotId: 'slot-live', required: false,
+    id: 'live', name: '即時模式', icon: '🎙️', version: '1.2.0',
+    description: '面對面：手機平放，上半部倒過來給對方、下半部給自己，各按自己的麥克風講，譯文自動跑出來', slotId: 'slot-live', required: false,
 
     mount: function (ctx) {
       var slot = ctx.slot, bus = ctx.bus, bridge = ctx.bridge;
@@ -69,54 +70,57 @@
       function renderPair() {
         var p = bridge.getPair();
         r.from.value = p.from; r.to.value = p.to;
-        r.nameA.textContent = bridge.langName(p.from);
-        r.nameB.textContent = bridge.langName(p.to);
         r.micA.setAttribute('aria-label', '我講' + bridge.langName(p.from));
         r.micB.setAttribute('aria-label', '對方講' + bridge.langName(p.to));
-        r.tag.textContent = bridge.providerName(bridge.provider());
       }
-      function stateText(l) {
-        if (l.state === 'queued') return '排隊中…';
-        if (l.state === 'sending') return '翻譯中…';
-        if (l.state === 'failed') return l.err;
-        return l.dst;
-      }
-      function renderList() {
-        var box = r.list;
-        var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      function nearBottom(box) { return box.scrollHeight - box.scrollTop - box.clientHeight < 80; }
+      /* 一半的句子：每一半只看自己的語言（規則在 LiveCore.halfView） */
+      function renderHalf(box, lang, owner) {
+        var stick = nearBottom(box);
         box.textContent = '';
-        if (!lines.length) {
+        if (!lines.length && owner) {
+          var p = bridge.getPair();
           var hint = document.createElement('p');
           hint.className = 'live-hint';
           hint.textContent = SR
-            ? '按左邊的麥克風講' + bridge.langName(bridge.getPair().from) + '，按右邊的麥克風給對方講' + bridge.langName(bridge.getPair().to) + '。每講完一句停一下，譯文就會自己跑出來。'
+            ? '手機平放在你們中間，上半部是給對方看的。你按下面的麥克風講' + bridge.langName(p.from) + '，對方按上面的麥克風講' + bridge.langName(p.to) + '。每講完一句停一下，譯文就會出現在對方那一半。'
             : '這個瀏覽器不支援語音輸入，請改用 Chrome 開對譯。';
           box.appendChild(hint);
         }
-        var mine = bridge.getPair().from;
         lines.forEach(function (l) {
+          var v = L.halfView(l, lang, owner);
           var row = document.createElement('div');
-          row.className = 'live-line' + (l.from && l.from !== mine ? ' them' : '');   // 對方講的靠右
-          var src = document.createElement('p'); src.className = 'live-src'; src.dir = 'auto'; src.textContent = l.src;
-          var dst = document.createElement('p'); dst.dir = 'auto';
-          dst.className = 'live-dst' + (l.state === 'done' ? '' : l.state === 'failed' ? ' err' : ' wait');
-          dst.textContent = stateText(l);
-          row.appendChild(src); row.appendChild(dst); box.appendChild(row);
+          row.className = 'live-line ' + v.kind;          // self = 自己講的（小字靠右），other = 對方講的翻好給你看（大字）
+          var t = document.createElement('p'); t.dir = 'auto';
+          t.className = 'live-txt' + (v.state === 'ok' ? '' : ' ' + v.state);
+          t.textContent = v.text;
+          row.appendChild(t);
+          if (v.note) { var n = document.createElement('p'); n.className = 'live-note'; n.textContent = v.note; row.appendChild(n); }
+          box.appendChild(row);
         });
-        if (nearBottom) box.scrollTop = box.scrollHeight;
+        if (stick) box.scrollTop = box.scrollHeight;
+      }
+      function renderList() {
+        var p = bridge.getPair();
+        renderHalf(r.listA, p.from, true);
+        renderHalf(r.listB, p.to, false);
         var hasDone = lines.some(function (l) { return l.state === 'done'; });
         r.copy.disabled = !hasDone;
         r.clear.disabled = !lines.length;
-        r.clear.textContent = armedClear ? '再按一次清除' : '清除';
+        r.clear.textContent = armedClear ? '再按一次' : '清除';
         r.clear.classList.toggle('armed', armedClear);
       }
       function renderToggle() {
         r.micA.setAttribute('aria-pressed', side === 'a' ? 'true' : 'false');
         r.micB.setAttribute('aria-pressed', side === 'b' ? 'true' : 'false');
       }
-      function showHeard(text) {
-        r.heard.textContent = text ? '聽到：' + text : '';
-        r.heard.hidden = !text;
+      /* 講到一半的字顯示在講話那個人的那一半 */
+      function showHeard(text, sd) {
+        [['A', 'a', '聽到：'], ['B', 'b', '🎙 ']].forEach(function (h) {
+          var n = r['heard' + h[0]], on = !!text && sd === h[1];
+          n.textContent = on ? h[2] + text : '';
+          n.hidden = !on;
+        });
       }
 
       /* ---------- 翻譯（排隊、併句、控制頻率） ---------- */
@@ -190,7 +194,7 @@
       function listen() {
         clearTimeout(restartTimer); restartTimer = null;
         if (!side || rec || speakingCount) return;
-        var pair = direction(side);                     // 這一輪的方向先記下來，中途換邊也不會翻錯方向
+        var mySide = side, pair = direction(side);     // 這一輪的方向先記下來，中途換邊也不會翻錯方向
         heardFinal = ''; heardTmp = '';
         var me;
         try {
@@ -204,7 +208,7 @@
             var got = L.readResults(list);
             heardFinal = got.final; heardTmp = got.interim;
             lastHeardAt = Date.now();
-            showHeard(L.clean(heardFinal + ' ' + heardTmp));
+            showHeard(L.clean(heardFinal + ' ' + heardTmp), mySide);
           };
           rec.onerror = function (ev) {
             if (me !== rec) return;

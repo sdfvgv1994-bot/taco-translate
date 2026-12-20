@@ -101,47 +101,44 @@ h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: .06em; }
 .nav-btn[aria-current="page"] { background: var(--ink-2); color: var(--ink-fg); }
 @media (prefers-color-scheme: dark) { .nav-btn[aria-current="page"] { background: #33405E; } }
 
-/* 即時模式：深色底，譯文大字，原文小字 */
+/* 即時模式：上下分割，手機平放在兩人中間。上半部整塊轉 180 度給對方看 */
 .view-live { background: var(--ink); color: var(--ink-fg); }
 .live-slot { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-.view-live .tag { color: var(--ink-muted); border-color: var(--ink-muted); }
-.live-pair { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; }
-.live-list { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 8px 24px; }
+.live-half { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.live-half.other { transform: rotate(180deg); background: var(--ink-2); }
+.live-list { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 6px; }
 .live-hint { margin: auto 0; color: var(--ink-muted); font-size: 15px; line-height: 1.6; text-align: center; }
-.live-line { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--ink-line); padding-bottom: 12px; }
-.live-src { margin: 0; font-size: 15px; color: var(--ink-muted); overflow-wrap: anywhere; }
-.live-dst { margin: 0; font-size: 24px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
-.live-dst.wait { font-size: 15px; font-weight: 400; color: var(--ink-muted); }
-.live-dst.err { font-size: 15px; font-weight: 400; color: var(--ink-warn); }
-.live-heard { flex: none; margin: 0; padding: 6px 24px 0; font-size: 16px; color: var(--accent); overflow-wrap: anywhere; max-height: 4.8em; overflow-y: auto; }
-.view-live .status { padding: 4px 24px 0; }
-/* 對方講的句子靠右、換個顏色，一眼分得出誰講的 */
-.live-line.them { align-items: flex-end; text-align: right; }
-.live-line.them .live-dst:not(.wait):not(.err) { color: var(--accent); }
-/* 雙向麥克風：左邊我講、右邊對方講 */
-.live-mics { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 16px 4px; }
-.live-mic {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; min-width: 0;
-  border: 0; border-radius: 18px; background: transparent; color: var(--ink-fg);
-}
-.live-mic-name { font-size: 14px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-line { display: flex; flex-direction: column; gap: 2px; }
+.live-line.self { align-items: flex-end; text-align: right; }
+.live-txt { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.live-line.other .live-txt { font-size: 24px; line-height: 1.45; font-weight: 600; }
+.live-line.self .live-txt { font-size: 15px; color: var(--ink-muted); }
+.live-txt.wait { color: var(--ink-muted); }
+.live-txt.err, .live-note { color: var(--ink-warn); }
+.live-note { margin: 0; font-size: 13px; }
+.live-heard { flex: none; margin: 0; padding: 4px 20px 0; font-size: 16px; color: var(--accent); overflow-wrap: anywhere; max-height: 4.8em; overflow-y: auto; }
+.view-live .status { padding: 2px 20px 0; }
+.live-foot { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 16px 12px; }
+.live-lang { flex: 0 1 190px; }
+.live-mic { flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .live-mic .mic { border-color: var(--ink-fg); }
-.live-mic.other .mic { background: var(--ink-fg); color: var(--ink); }
-.live-mic[aria-pressed="true"] { background: var(--ink-2); }
+.live-half.other .live-mic .mic { background: var(--ink-fg); color: var(--ink); }
 .live-mic[aria-pressed="true"] .mic { box-shadow: 0 0 0 8px var(--ink-line); animation: pulse-ink 1.2s ease-in-out infinite; }
 @keyframes pulse-ink { 50% { box-shadow: 0 0 0 12px var(--ink-line); } }
 @media (prefers-reduced-motion: reduce) { .live-mic[aria-pressed="true"] .mic { animation: none; } }
-.live-tools { flex: none; display: grid; grid-template-columns: 1.3fr 1fr 1fr; align-items: center; gap: 8px; padding: 4px 16px 10px; }
-.live-opt { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-fg); min-height: 44px; white-space: nowrap; }
+.live-mid {
+  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 6px 12px;
+  border-top: 1px solid var(--ink-line); border-bottom: 1px solid var(--ink-line);
+}
+.live-opt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-fg); min-height: 44px; white-space: nowrap; }
 .live-opt input { width: 20px; height: 20px; accent-color: var(--accent); }
-.live-tools .act { height: 40px; }
-.live-tools .act.armed { background: var(--ink-warn); color: #0F172A; border-color: var(--ink-warn); font-weight: 700; }
-@media (max-height: 520px) {
-  .view-live .top { display: none; }
-  .live-dst { font-size: 20px; }
-  .live-mics { padding-top: 4px; }
-  .live-mic { flex-direction: row; justify-content: center; padding: 4px; }
-  .live-mic .mic { width: 44px; height: 44px; }
+.live-mid-r { display: flex; justify-content: flex-end; gap: 6px; }
+.live-mid .act { height: 36px; padding: 0 10px; font-size: 13px; }
+.live-mid .act.armed { background: var(--ink-warn); color: #0F172A; border-color: var(--ink-warn); font-weight: 700; }
+@media (max-height: 620px) {
+  .live-line.other .live-txt { font-size: 19px; }
+  .live-mic .mic { width: 48px; height: 48px; }
+  .live-foot { padding: 4px 12px 6px; }
 }
 
 /* 紀錄、設定 */
