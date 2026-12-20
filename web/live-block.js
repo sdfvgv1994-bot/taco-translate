@@ -10,7 +10,7 @@
     '<header class="top"><h1>即時</h1><span class="tag" data-r="tag"></span></header>' +
     '<div class="live-pair">' +
       '<select class="pill" data-r="from" aria-label="我講的語言"></select>' +
-      '<button type="button" class="round swap" data-r="swap" aria-label="換方向（換對方講）">' +
+      '<button type="button" class="round swap" data-r="swap" aria-label="兩邊語言對調">' +
         '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16"/><path d="M16 4l4 4-4 4"/><path d="M20 16H4"/><path d="M8 12l-4 4 4 4"/></svg>' +
       '</button>' +
       '<select class="pill" data-r="to" aria-label="翻成的語言"></select>' +
@@ -18,20 +18,23 @@
     '<div class="live-list" data-r="list"></div>' +
     '<p class="live-heard" data-r="heard" hidden></p>' +
     '<p class="status" data-r="status" role="status"></p>' +
-    '<div class="live-ctrl">' +
-      '<label class="live-opt"><input type="checkbox" data-r="speak"> 自動念譯文</label>' +
-      '<button type="button" class="mic" data-r="toggle" aria-pressed="false" aria-label="開始即時翻譯">' +
-        '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>' +
+    '<div class="live-mics">' +
+      '<button type="button" class="live-mic" data-r="micA" aria-pressed="false">' +
+        '<span class="mic"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="live-mic-name" data-r="nameA"></span>' +
       '</button>' +
-      '<div class="live-side">' +
-        '<button type="button" class="act" data-r="copy" disabled>複製全部</button>' +
-        '<button type="button" class="act" data-r="clear" disabled>清除</button>' +
-      '</div>' +
+      '<button type="button" class="live-mic other" data-r="micB" aria-pressed="false">' +
+        '<span class="mic"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="live-mic-name" data-r="nameB"></span>' +
+      '</button>' +
+    '</div>' +
+    '<div class="live-tools">' +
+      '<label class="live-opt"><input type="checkbox" data-r="speak"> 自動念譯文</label>' +
+      '<button type="button" class="act" data-r="copy" disabled>複製全部</button>' +
+      '<button type="button" class="act" data-r="clear" disabled>清除</button>' +
     '</div>';
 
   var liveBlock = {
-    id: 'live', name: '即時模式', icon: '🎙️', version: '1.0.0',
-    description: '對著手機講話，講完一句停一下，譯文自動跑出來', slotId: 'slot-live', required: false,
+    id: 'live', name: '即時模式', icon: '🎙️', version: '1.1.0',
+    description: '雙向麥克風：左邊我講、右邊對方講，講完一句停一下，譯文自動跑出來', slotId: 'slot-live', required: false,
 
     mount: function (ctx) {
       var slot = ctx.slot, bus = ctx.bus, bridge = ctx.bridge;
@@ -42,7 +45,7 @@
 
       var prefs = L.cleanPrefs(bridge.load(K_PREFS));
       var lines = [], nextId = 0;
-      var on = false, rec = null, sessionStart = 0, heardFinal = '', heardTmp = '';
+      var side = null, rec = null, sessionStart = 0, heardFinal = '', heardTmp = '';
       var lastHeardAt = 0, recentEnds = [], restartTimer = null;
       var lastSentAt = 0, pausedUntil = 0, sendTimer = null, aborter = null, sendingId = null;
       var speakingCount = 0, wakeLock = null, armedClear = false, statusMsg = '', statusErr = false;
@@ -54,13 +57,22 @@
         r.status.textContent = statusMsg;
         r.status.className = 'status' + (statusErr ? ' err' : '');
       }
+      /* 現在這一邊：聽哪個語言、翻成哪個語言 */
+      function direction(sd) {
+        var p = bridge.getPair();
+        return sd === 'b' ? { from: p.to, to: p.from } : { from: p.from, to: p.to };
+      }
       function idleStatus() {
-        if (on) setStatus('正在聽' + bridge.langName(bridge.getPair().from) + '…講完一句停一下，就會翻');
+        if (side) setStatus('正在聽' + bridge.langName(direction(side).from) + '…講完一句停一下，就會翻成' + bridge.langName(direction(side).to));
         else if (!statusErr) setStatus('');
       }
       function renderPair() {
         var p = bridge.getPair();
         r.from.value = p.from; r.to.value = p.to;
+        r.nameA.textContent = bridge.langName(p.from);
+        r.nameB.textContent = bridge.langName(p.to);
+        r.micA.setAttribute('aria-label', '我講' + bridge.langName(p.from));
+        r.micB.setAttribute('aria-label', '對方講' + bridge.langName(p.to));
         r.tag.textContent = bridge.providerName(bridge.provider());
       }
       function stateText(l) {
@@ -77,13 +89,14 @@
           var hint = document.createElement('p');
           hint.className = 'live-hint';
           hint.textContent = SR
-            ? '按下面的麥克風開始，對著手機講話。每講完一句停一下，譯文就會自己跑出來。要換對方講，按上面的箭頭換方向。'
+            ? '按左邊的麥克風講' + bridge.langName(bridge.getPair().from) + '，按右邊的麥克風給對方講' + bridge.langName(bridge.getPair().to) + '。每講完一句停一下，譯文就會自己跑出來。'
             : '這個瀏覽器不支援語音輸入，請改用 Chrome 開對譯。';
           box.appendChild(hint);
         }
+        var mine = bridge.getPair().from;
         lines.forEach(function (l) {
           var row = document.createElement('div');
-          row.className = 'live-line';
+          row.className = 'live-line' + (l.from && l.from !== mine ? ' them' : '');   // 對方講的靠右
           var src = document.createElement('p'); src.className = 'live-src'; src.dir = 'auto'; src.textContent = l.src;
           var dst = document.createElement('p'); dst.dir = 'auto';
           dst.className = 'live-dst' + (l.state === 'done' ? '' : l.state === 'failed' ? ' err' : ' wait');
@@ -98,8 +111,8 @@
         r.clear.classList.toggle('armed', armedClear);
       }
       function renderToggle() {
-        r.toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
-        r.toggle.setAttribute('aria-label', on ? '正在收音，按一下停止' : '開始即時翻譯');
+        r.micA.setAttribute('aria-pressed', side === 'a' ? 'true' : 'false');
+        r.micB.setAttribute('aria-pressed', side === 'b' ? 'true' : 'false');
       }
       function showHeard(text) {
         r.heard.textContent = text ? '聽到：' + text : '';
@@ -163,7 +176,7 @@
           if (rec) { try { rec.stop(); } catch (e) {} }
           u.onend = u.onerror = function () {
             speakingCount = Math.max(0, speakingCount - 1);
-            if (!speakingCount && on && !rec) listenSoon(150);
+            if (!speakingCount && side && !rec) listenSoon(150);
           };
           root.speechSynthesis.speak(u);
         } catch (e) { speakingCount = 0; }
@@ -176,8 +189,8 @@
       }
       function listen() {
         clearTimeout(restartTimer); restartTimer = null;
-        if (!on || rec || speakingCount) return;
-        var pair = bridge.getPair();
+        if (!side || rec || speakingCount) return;
+        var pair = direction(side);                     // 這一輪的方向先記下來，中途換邊也不會翻錯方向
         heardFinal = ''; heardTmp = '';
         var me;
         try {
@@ -210,7 +223,7 @@
             } else if (now - sessionStart < 1500) {
               recentEnds.push(now); recentEnds = recentEnds.slice(-L.LOOP_MAX);
             }
-            if (!on || speakingCount) return;
+            if (!side || speakingCount) return;
             var stop = L.autoStop(now, lastHeardAt, recentEnds);
             if (stop.stop) { stopListening(stop.msg, true); return; }
             listenSoon(250);                              // 小米等 Android 手機收音剛結束馬上再開，有時會開不起來
@@ -226,22 +239,24 @@
         try {
           if (navigator.wakeLock && navigator.wakeLock.request) {
             navigator.wakeLock.request('screen').then(function (l) {
-              if (on) wakeLock = l; else l.release().catch(function () {});
+              if (side && !wakeLock) wakeLock = l; else l.release().catch(function () {});
             }).catch(function () {});
           }
         } catch (e) {}
       }
-      function startListening() {
+      function startListening(sd) {
         if (!SR) { setStatus('這個瀏覽器不支援語音輸入，請改用 Chrome 開', true); return; }
         bridge.stopMic();                                // 翻譯頁的麥克風別同時開
-        on = true; lastHeardAt = Date.now(); recentEnds = [];
+        var wasOn = !!side;
+        side = sd; lastHeardAt = Date.now(); recentEnds = [];
         setStatus(''); renderToggle(); idleStatus();
-        keepAwake();                                     // 收音時螢幕不要自己暗掉
-        listen();
+        if (!wasOn) keepAwake();                         // 收音時螢幕不要自己暗掉
+        if (rec) { try { rec.stop(); } catch (e) {} }    // 換邊：講到一半的那句照原本的方向翻完，結束後自動改聽另一邊
+        else listen();
       }
       function stopListening(msg, isErr) {
-        var was = on;
-        on = false;
+        var was = !!side;
+        side = null;
         clearTimeout(restartTimer); restartTimer = null;
         if (rec) { try { rec.stop(); } catch (e) {} }    // 用 stop 不用 abort：講到一半的那句還會收進來翻
         if (wakeLock) { try { wakeLock.release().catch(function () {}); } catch (e) {} wakeLock = null; }
@@ -257,10 +272,11 @@
       }
       function restartForNewPair() {
         renderPair();
-        if (on && rec) { try { rec.abort(); } catch (e) {} rec = null; heardFinal = ''; heardTmp = ''; showHeard(''); listenSoon(250); }
+        if (side && rec) { try { rec.abort(); } catch (e) {} rec = null; heardFinal = ''; heardTmp = ''; showHeard(''); listenSoon(250); }
         idleStatus();
       }
-      function onToggle() { if (on) stopListening(); else startListening(); }
+      /* 按正在聽的那一邊 = 停止；按另一邊 = 換成聽另一邊 */
+      function onMic(sd) { if (side === sd) stopListening(); else startListening(sd); }
       function onCopy() {
         var t = L.transcriptText(lines);
         if (t) bridge.copyText(t);
@@ -271,7 +287,7 @@
         if (aborter) { try { aborter.abort(); } catch (e) {} aborter = null; }
         sendingId = null; clearTimeout(sendTimer); sendTimer = null;
         lines = []; renderList();
-        if (!on) setStatus('');
+        if (!side) setStatus('');
       }
       function onSpeakPref() {
         prefs.speak = !!r.speak.checked;
@@ -279,11 +295,12 @@
         if (!prefs.speak && 'speechSynthesis' in root) { try { root.speechSynthesis.cancel(); } catch (e) {} }
       }
       function onVisibility() {
-        if (document.hidden && on) stopListening('畫面關掉或切到別的 app，收音先停下來了，回來再按一次', false);
+        if (document.hidden && side) stopListening('畫面關掉或切到別的 app，收音先停下來了，回來再按一次', false);
       }
       function bind(node, ev, fn) { node.addEventListener(ev, fn); offs.push(function () { node.removeEventListener(ev, fn); }); }
 
-      bind(r.toggle, 'click', onToggle);
+      bind(r.micA, 'click', function () { onMic('a'); });
+      bind(r.micB, 'click', function () { onMic('b'); });
       bind(r.swap, 'click', function () { bridge.swapPair(); restartForNewPair(); });
       bind(r.from, 'change', function () { bridge.setPair(r.from.value, r.to.value, 'from'); restartForNewPair(); });
       bind(r.to, 'change', function () { bridge.setPair(r.from.value, r.to.value, 'to'); restartForNewPair(); });
@@ -294,7 +311,7 @@
       offs.push(bus.on('view:change', function (d) {
         armedClear = false;
         if (d.id === 'viewLive') { renderPair(); renderList(); idleStatus(); }
-        else if (on) stopListening('');               // 離開即時分頁就停止收音
+        else if (side) stopListening('');               // 離開即時分頁就停止收音
       }));
       offs.push(bus.on('settings:change', renderPair));
 
