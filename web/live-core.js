@@ -147,6 +147,19 @@
     return { stop: false, msg: '' };
   }
 
+  /* 上下分割畫面：一句話在某一半要顯示什麼。
+   * 每一半只看自己的語言：自己講的顯示原文（小字），對方講的顯示翻好的譯文（大字）。
+   * owner = 這一半是 App 主人（下半部，看得懂中文的說明）；上半部給對方，只用符號，不放中文說明。 */
+  function halfView(l, lang, owner) {
+    var failed = l.state === 'failed', done = l.state === 'done';
+    if (l.from === lang || l.to !== lang) {
+      return { kind: 'self', text: l.src, note: failed ? (owner ? l.err : '✕') : '', state: failed ? 'err' : 'ok' };
+    }
+    if (done) return { kind: 'other', text: l.dst, note: '', state: 'ok' };
+    if (failed) return { kind: 'other', text: owner ? l.err : '✕', note: '', state: 'err' };
+    return { kind: 'other', text: '…', note: '', state: 'wait' };
+  }
+
   /* 「複製全部」的文字：一句原文、一句譯文 */
   function transcriptText(lines) {
     return cleanLines(lines).filter(function (l) { return l.state === 'done'; })
@@ -165,7 +178,7 @@
     cleanLines: cleanLines, addPhrase: addPhrase, trimLines: trimLines, isBusy: isBusy, pickBatch: pickBatch,
     markSending: markSending, markDone: markDone, markFailed: markFailed, requeue: requeue, dropQueued: dropQueued,
     waitMs: waitMs, translateErrorAction: translateErrorAction, speechErrorAction: speechErrorAction,
-    autoStop: autoStop, transcriptText: transcriptText, cleanPrefs: cleanPrefs
+    autoStop: autoStop, transcriptText: transcriptText, cleanPrefs: cleanPrefs, halfView: halfView
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = LiveCore;

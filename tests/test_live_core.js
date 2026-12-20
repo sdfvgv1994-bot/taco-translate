@@ -149,3 +149,17 @@ test('檔案檢查：即時積木有 slot、離線清單跟實際檔案一致、
   for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) assert.ok(!m[1].startsWith('/'), m[1]);
   assert.ok(html.includes('data-view="viewLive"'), '下面要有「即時」分頁');
 });
+
+test('上下分割：每一半只看自己的語言；上半部不放中文說明', () => {
+  const mine = L.markDone(add([], '你好', 'a', 'zh', 'en'), 'a', 'Hello')[0];
+  assert.deepEqual(L.halfView(mine, 'zh', true), { kind: 'self', text: '你好', note: '', state: 'ok' });
+  assert.deepEqual(L.halfView(mine, 'en', false), { kind: 'other', text: 'Hello', note: '', state: 'ok' });
+  const theirs = add([], 'where', 'b', 'en', 'zh')[0];
+  assert.deepEqual(L.halfView(theirs, 'zh', true), { kind: 'other', text: '…', note: '', state: 'wait' });
+  assert.equal(L.halfView(theirs, 'en', false).kind, 'self');
+  const bad = L.markFailed(add([], '你好', 'c', 'zh', 'en'), 'c', '連不上')[0];
+  assert.equal(L.halfView(bad, 'zh', true).note, '連不上');
+  assert.deepEqual(L.halfView(bad, 'en', false), { kind: 'other', text: '✕', note: '', state: 'err' });
+  const old = L.markDone(add([], 'bonjour', 'd', 'fr', 'ja'), 'd', 'こんにちは')[0];   // 之前換過語言的句子
+  assert.equal(L.halfView(old, 'zh', true).text, 'bonjour');
+});
