@@ -27,10 +27,12 @@ button:disabled { cursor: default; opacity: .45; }
 
 .app {
   max-width: 480px; height: 100vh; height: 100dvh; margin: 0 auto; position: relative;
-  display: flex; flex-direction: column; background: var(--paper); overflow: hidden;
+  background: var(--paper); overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
+  /* 上面的內容最多就是「螢幕扣掉底部分頁列」那麼高，再多也只能在裡面捲，不會把分頁列擠出螢幕 */
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
 }
-.views { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.views { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .view { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 24px 0; flex: none; }
 h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: .06em; }
@@ -103,8 +105,9 @@ h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: .06em; }
 
 /* 即時模式：上下分割，手機平放在兩人中間。上半部整塊轉 180 度給對方看 */
 .view-live { background: var(--ink); color: var(--ink-fg); }
-.live-slot { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-.live-half { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+/* 上半、中間、下半三列：兩半一樣高，最多就是畫面扣掉中間那條，不會撐破畫面 */
+.live-slot { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); overflow: hidden; }
+.live-half { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .live-half.other { transform: rotate(180deg); background: var(--ink-2); }
 .live-list { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 6px; }
 .live-hint { margin: auto 0; color: var(--ink-muted); font-size: 15px; line-height: 1.6; text-align: center; }
