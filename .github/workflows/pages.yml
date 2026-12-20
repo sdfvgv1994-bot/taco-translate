@@ -27,9 +27,11 @@ jobs:
         run: |
           node --check web/core.js
           node --check web/app.js
+          node --check web/live-core.js
+          node --check web/live-block.js
           node --check web/sw.js
       - name: Tests
-        run: node --test tests/test_core.js
+        run: node --test tests/test_core.js tests/test_live_core.js
 
   deploy:
     needs: test
